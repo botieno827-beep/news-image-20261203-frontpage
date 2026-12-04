@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/news-image-20261203/botieno827-beep/news-image-20261203-frontpage/rank.svg)](https://make.fun/bounty/news-image-20261203/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261203)
 [![reward](https://make.fun/badge/news-image-20261203/botieno827-beep/news-image-20261203-frontpage/reward.svg)](https://make.fun/bounty/news-image-20261203?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261203)
 
-Illustrated 1024x1024 broadsheet world news front page for Thursday, 3 December 2026, covering 30 sourced stories across 6 continents and 12 regions with 12 illustrated scenes and a numbered world dispatch map.
+High-legibility 1024x1024 illustrated broadsheet world news front page for Thursday, 3 December 2026, covering 22 sourced stories across 6 continents with 9 illustrated scenes and a world dispatch map.
 
 ## Run it
 
