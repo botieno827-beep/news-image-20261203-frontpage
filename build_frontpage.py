@@ -1,649 +1,474 @@
-"""Build the V6 1024x1024 zero-ticker 3-column broadsheet world news front page for Thursday, 3 December 2026.
+"""Build the V7 1024x1024 bright archival Sunday broadsheet world news front page for Thursday, 3 December 2026.
 
-V6 architecture engineered for 300px crystal legibility & unified painterly craft:
-- Zero fine print anywhere (minimum body text size 14px Bold; card headlines 20px, hero 24px)
-- Spacious 3-column 328x208 panels (#3-#9) + twin 498x266 AI heroes (#1-#2) + 666x210 wide 6-continent map
-- Painterly borderless gouache shading (light/shadow planes, fBm cloud strata, volumetric sun shafts,
-  harbor shimmer) across all procedural scenes #3-#9 — zero thick black cartoon outlines
-- 13 universally clear, high-consequence, dated & sourced 3 December 2026 stories across all 6 continents
-- Lossless RGB PNG output (<= 1,048,576 bytes) with ZERO paper grain over text
+Renders crisp HTML/CSS typography + bespoke smooth-Bezier inline SVG editorial illustrations
+alongside the two verified AI gouache hero panels at 2x (2048x2048) via headless Google Chrome,
+then downsamples cleanly with Lanczos to a 1024x1024 lossless RGB PNG (<= 1,048,576 bytes).
 """
 
-import math
+import base64
+import io
+import subprocess
 from pathlib import Path
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent
-WORK_PANELS = ROOT.parent / "work" / "panels"
+WORK_DIR = ROOT.parent / "work"
+WORK_PANELS = WORK_DIR / "panels"
+HTML_PATH = WORK_DIR / "frontpage_v7.html"
+RAW_2X_PATH = WORK_DIR / "raw_v7_2x.png"
 OUT_PNG = ROOT / "assets" / "entry.png"
 OUT_JPG = ROOT / "assets" / "entry.jpg"
-OUT_PREVIEW = ROOT.parent / "work" / "preview_300px_v6.png"
+OUT_PREVIEW = WORK_DIR / "preview_300px_v7.png"
 
-FONTS_DIR = Path(r"C:\Windows\Fonts")
-
-W, H = 1024, 1024
-
-# Editorial broadsheet palette
-BG_IVORY = (244, 238, 226)
-NAVY_MAST = (14, 23, 36)
-INK_DARK = (16, 20, 28)
-GOLD_ACCENT = (223, 185, 104)
-GOLD_LIGHT = (242, 208, 124)
-CRIMSON = (184, 29, 36)
-AMBER_TAG = (196, 96, 20)
-NAVY_TAG = (24, 58, 106)
-TEAL_TAG = (16, 106, 106)
-EMERALD_TAG = (18, 112, 70)
+CHROME_PATHS = [
+    Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+    Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
+    Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+    Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+]
 
 
-def load_font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONTS_DIR / name), size)
+def img_to_data_uri(path: Path, median_trim: bool = False) -> str:
+    im = Image.open(path).convert("RGB")
+    if median_trim:
+        im = im.filter(ImageFilter.MedianFilter(size=3))
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/png;base64,{b64}"
 
 
 # ---------------------------------------------------------------------------
-# Painterly (numpy + PIL) Texture & Volumetric Lighting Helpers
-# Applied ONLY to artwork layers before scrims, pills, and typography
+# 11 Bespoke Smooth-Bezier Inline SVG Editorial Scenes (#3 - #13)
+# Unified warm editorial gouache palette, rich multi-stop gradients, 0% text obstruction
 # ---------------------------------------------------------------------------
 
-def fbm_noise(h: int, w: int, seed: int, octaves: tuple[int, ...] = (4, 8, 16, 32)) -> np.ndarray:
-    """Deterministic multi-octave value noise normalized to [0.0, 1.0]."""
-    rng = np.random.default_rng(seed)
-    acc = np.zeros((h, w), dtype=np.float32)
-    weight = 1.0
-    total_w = 0.0
-    for grid in octaves:
-        gh = max(2, grid)
-        gw = max(2, int(round(grid * (w / max(1, h)))))
-        coarse = rng.random((gh, gw), dtype=np.float32)
-        pil_c = Image.fromarray((coarse * 255.0).astype(np.uint8))
-        up = np.asarray(pil_c.resize((w, h), Image.Resampling.BICUBIC), dtype=np.float32) / 255.0
-        acc += up * weight
-        total_w += weight
-        weight *= 0.52
-    acc /= max(1e-6, total_w)
-    mn, mx = float(acc.min()), float(acc.max())
-    if mx > mn:
-        acc = (acc - mn) / (mx - mn)
-    return acc
-
-
-def apply_gouache_finish(
-    img: Image.Image,
-    seed: int,
-    warm_strength: float = 9.0,
-    brush_strength: float = 8.0,
-    vignette: float = 0.13,
-) -> Image.Image:
-    """Give a clean procedural render organic gouache brushwork and soft studio lighting."""
-    arr = np.asarray(img.convert("RGB"), dtype=np.float32)
-    h, w, _ = arr.shape
-    n1 = fbm_noise(h, w, seed, octaves=(5, 11, 22))
-    n2 = fbm_noise(h, w, seed + 19, octaves=(14, 28, 46))
-
-    brush = (n2 - 0.5) * brush_strength * 2.0 + (n1 - 0.5) * warm_strength
-    arr[:, :, 0] += brush * 1.08
-    arr[:, :, 1] += brush * 0.96
-    arr[:, :, 2] += brush * 0.84
-
-    if vignette > 0.0:
-        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-        nx = (xx - w * 0.5) / (w * 0.52)
-        ny = (yy - h * 0.42) / (h * 0.58)
-        dist = np.clip(nx * nx + ny * ny, 0.0, 1.4)
-        factor = 1.0 - vignette * np.maximum(0.0, dist - 0.25)
-        arr *= factor[:, :, None]
-
-    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
-
-
-def add_cloud_layer(
-    img: Image.Image,
-    y_min_f: float,
-    y_max_f: float,
-    seed: int,
-    tint: tuple[int, int, int] = (255, 224, 186),
-    alpha_max: int = 80,
-) -> None:
-    """Overlay soft painted fBm cloud strata onto an RGBA image."""
-    w, h = img.size
-    noise = fbm_noise(h, w, seed, octaves=(3, 7, 15, 28))
-    yy = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None]
-    band = np.clip((yy - y_min_f) / max(0.05, (y_max_f - y_min_f)), 0.0, 1.0)
-    envelope = np.sin(band * math.pi)
-    mask = np.clip((noise - 0.43) * 2.2, 0.0, 1.0) * envelope
-    alpha = (mask * alpha_max).astype(np.uint8)
-    layer = np.zeros((h, w, 4), dtype=np.uint8)
-    layer[:, :, 0] = tint[0]
-    layer[:, :, 1] = tint[1]
-    layer[:, :, 2] = tint[2]
-    layer[:, :, 3] = alpha
-    img.alpha_composite(Image.fromarray(layer))
-
-
-def add_sun_shafts(
-    img: Image.Image,
-    origin_xy: tuple[float, float],
-    target_xy: tuple[float, float],
-    tint: tuple[int, int, int] = (255, 226, 158),
-    alpha: int = 56,
-    spread: float = 0.28,
-) -> None:
-    """Blend soft volumetric diagonal light shafts onto an RGBA image."""
-    w, h = img.size
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    ox, oy = origin_xy[0] * w, origin_xy[1] * h
-    tx, ty = target_xy[0] * w, target_xy[1] * h
-    dx, dy = tx - ox, ty - oy
-    norm = math.hypot(dx, dy) + 1e-6
-    ux, uy = dx / norm, dy / norm
-    vx, vy = xx - ox, yy - oy
-    proj = vx * ux + vy * uy
-    perp = np.abs(vx * (-uy) + vy * ux)
-    width_at = np.maximum(24.0, proj * spread)
-    in_cone = np.clip(1.0 - (perp / width_at) ** 2, 0.0, 1.0)
-    fade = np.clip(proj / norm, 0.0, 1.2) * np.clip(1.3 - proj / (norm * 1.15), 0.0, 1.0)
-    a = np.clip(in_cone * fade * alpha, 0.0, 255.0).astype(np.uint8)
-    layer = np.zeros((h, w, 4), dtype=np.uint8)
-    layer[:, :, 0] = tint[0]
-    layer[:, :, 1] = tint[1]
-    layer[:, :, 2] = tint[2]
-    layer[:, :, 3] = a
-    img.alpha_composite(Image.fromarray(layer))
-
-
-def add_water_shimmer(
-    img: Image.Image,
-    y_start_f: float,
-    y_end_f: float,
-    x_center_f: float,
-    seed: int,
-    tint: tuple[int, int, int] = (255, 224, 148),
-    alpha_max: int = 120,
-) -> None:
-    """Paint sparkling reflected horizon shimmer on water."""
-    w, h = img.size
-    noise = fbm_noise(h, w, seed, octaves=(10, 24, 48))
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    yf = yy / max(1.0, float(h))
-    xf = xx / max(1.0, float(w))
-    in_water = (yf >= y_start_f) & (yf <= y_end_f)
-    dist_x = np.abs(xf - x_center_f)
-    cone_w = 0.09 + (yf - y_start_f) * 0.45
-    hor_fall = np.clip(1.0 - dist_x / cone_w, 0.0, 1.0)
-    stripes = (np.sin(yy * 0.55 + noise * 6.0) * 0.5 + 0.5) * np.clip((noise - 0.34) * 1.8, 0.0, 1.0)
-    alpha = np.where(in_water, hor_fall * stripes * alpha_max, 0.0).astype(np.uint8)
-    layer = np.zeros((h, w, 4), dtype=np.uint8)
-    layer[:, :, 0] = tint[0]
-    layer[:, :, 1] = tint[1]
-    layer[:, :, 2] = tint[2]
-    layer[:, :, 3] = alpha
-    img.alpha_composite(Image.fromarray(layer))
-
-
-def cover_crop(im: Image.Image, target_w: int, target_h: int, focus_y: float = 0.5) -> Image.Image:
-    sw, sh = im.size
-    scale = max(target_w / sw, target_h / sh)
-    nw, nh = int(round(sw * scale)), int(round(sh * scale))
-    resized = im.resize((nw, nh), Image.Resampling.LANCZOS)
-    left = max(0, (nw - target_w) // 2)
-    top = int(round((nh - target_h) * focus_y))
-    top = max(0, min(nh - target_h, top))
-    return resized.crop((left, top, left + target_w, top + target_h))
-
-
-def draw_vertical_gradient(
-    w: int, h: int, top_rgba: tuple[int, int, int, int], bot_rgba: tuple[int, int, int, int]
-) -> Image.Image:
-    t = np.linspace(0.0, 1.0, max(1, h), dtype=np.float32)[:, None]
-    arr = np.zeros((h, w, 4), dtype=np.uint8)
-    for c in range(4):
-        col = top_rgba[c] + (bot_rgba[c] - top_rgba[c]) * t
-        arr[:, :, c] = np.clip(np.broadcast_to(col, (h, w)), 0, 255).astype(np.uint8)
-    return Image.fromarray(arr)
-
-
-def add_glow(base: Image.Image, bbox: tuple[int, int, int, int], rgba: tuple[int, int, int, int], radius: int = 24) -> None:
-    layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
-    ld = ImageDraw.Draw(layer, "RGBA")
-    ld.ellipse(bbox, fill=rgba)
-    layer = layer.filter(ImageFilter.GaussianBlur(radius=radius))
-    base.alpha_composite(layer)
-
-
-def draw_text_shadow(
-    draw: ImageDraw.ImageDraw,
-    pos: tuple[int, int],
-    text: str,
-    font: ImageFont.FreeTypeFont,
-    fill: tuple[int, int, int] = (255, 255, 255),
-    shadow: tuple[int, int, int] = (0, 0, 0),
-    offset: tuple[int, int] = (1, 1),
-) -> None:
-    draw.text((pos[0] + offset[0], pos[1] + offset[1]), text, font=font, fill=shadow)
-    draw.text(pos, text, font=font, fill=fill)
-
-
-def draw_pill(
-    draw: ImageDraw.ImageDraw,
-    x: int,
-    y: int,
-    text: str,
-    bg: tuple[int, int, int],
-    font: ImageFont.FreeTypeFont,
-    pad_x: int = 8,
-    pad_y: int = 3,
-) -> None:
-    bbox = draw.textbbox((0, 0), text, font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    rw, rh = tw + pad_x * 2, th + pad_y * 2 + 2
-    draw.rounded_rectangle((x, y, x + rw, y + rh), radius=3, fill=bg)
-    draw_text_shadow(
-        draw,
-        (x + pad_x - bbox[0], y + pad_y - bbox[1]),
-        text,
-        font=font,
-        fill=(255, 255, 255),
-        shadow=(10, 12, 16),
-        offset=(1, 1),
-    )
-
-
-# ---------------------------------------------------------------------------
-# 7 Borderless Painterly 3x-Supersampled Editorial Scenes (#3 - #9)
-# Pure value-contrast & atmospheric perspective (no heavy dark outlines)
-# ---------------------------------------------------------------------------
-
-def render_mauritania_full(w: int, h: int) -> Image.Image:
-    S = 3
-    W3, H3 = w * S, h * S
-    im = draw_vertical_gradient(W3, H3, (32, 58, 104, 255), (236, 146, 76, 255))
-    add_glow(im, (int(W3 * 0.16), int(H3 * 0.10), int(W3 * 0.56), int(H3 * 0.52)), (255, 226, 142, 215), radius=32)
-    add_cloud_layer(im, 0.05, 0.38, seed=411, tint=(255, 214, 158), alpha_max=76)
-    d = ImageDraw.Draw(im, "RGBA")
-
-    # Saharan dunes with lit crest and warm shaded slope (no dark outline)
-    d.polygon(
-        [(int(W3 * 0.52), int(H3 * 0.42)), (int(W3 * 0.76), int(H3 * 0.32)), (W3, int(H3 * 0.37)), (W3, int(H3 * 0.46)), (int(W3 * 0.48), int(H3 * 0.46))],
-        fill=(232, 196, 142),
-    )
-    d.polygon(
-        [(int(W3 * 0.76), int(H3 * 0.32)), (W3, int(H3 * 0.37)), (W3, int(H3 * 0.44)), (int(W3 * 0.66), int(H3 * 0.44))],
-        fill=(184, 140, 94, 175),
-    )
-
-    # Rescue patrol ship + bright searchlight
-    bx, by = int(W3 * 0.15), int(H3 * 0.40)
-    d.polygon([(bx - 48, by + 10), (bx + 48, by + 10), (bx + 58, by - 6), (bx - 34, by - 6)], fill=(24, 34, 52))
-    d.rectangle((bx - 18, by - 24, bx + 18, by - 6), fill=(244, 246, 250))
-    d.rectangle((bx - 12, by - 20, bx + 12, by - 14), fill=(52, 82, 118))
-    add_glow(im, (bx, by - 36, int(W3 * 0.80), int(H3 * 0.64)), (255, 246, 176, 105), radius=26)
-    d = ImageDraw.Draw(im, "RGBA")
-    d.polygon([(bx + 18, by - 15), (int(W3 * 0.78), int(H3 * 0.54)), (int(W3 * 0.44), int(H3 * 0.64))], fill=(255, 248, 190, 122))
-    d.ellipse((bx + 10, by - 21, bx + 26, by - 7), fill=(255, 252, 218))
-
-    # Ocean swells + capsized ochre pirogue with warm wood highlights
-    wave_layers = [(0.42, (32, 74, 116), 11, 0.0), (0.52, (24, 56, 92), 13, 1.3), (0.64, (17, 42, 72), 14, 2.5), (0.78, (12, 28, 52), 12, 3.6)]
-    for idx, (yf, col, amp, phase) in enumerate(wave_layers):
-        pts = [(x, int(H3 * yf + math.sin(x / 66.0 + phase) * amp)) for x in range(0, W3 + 20, 18)]
-        d.line(pts, fill=(220, 240, 254, 210), width=5)
-        d.polygon(pts + [(W3, H3), (0, H3)], fill=col)
-        if idx == 1:
-            hx, hy = int(W3 * 0.58), int(H3 * 0.53)
-            d.polygon(
-                [(hx - 128, hy + 18), (hx - 78, hy - 34), (hx + 24, hy - 44), (hx + 116, hy - 10), (hx + 126, hy + 20)],
-                fill=(196, 118, 58),
-            )
-            d.polygon(
-                [(hx - 118, hy + 18), (hx - 76, hy - 22), (hx + 22, hy - 32), (hx + 104, hy - 4), (hx + 114, hy + 18)],
-                fill=(146, 82, 38, 170),
-            )
-            d.line([(hx - 76, hy - 33), (hx + 24, hy - 43), (hx + 112, hy - 10)], fill=(255, 238, 190), width=7)
-            for rx in [-50, -14, 22, 56, 86]:
-                d.line([(hx + rx, hy - 26), (hx + rx + 8, hy + 12)], fill=(96, 52, 24), width=4)
-
-    add_water_shimmer(im, 0.43, 0.72, 0.35, seed=414, tint=(255, 226, 154), alpha_max=115)
-    out = im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-    return apply_gouache_finish(out, seed=415, warm_strength=9.0, brush_strength=8.0, vignette=0.14)
-
-
-def render_beijing_full(w: int, h: int) -> Image.Image:
-    S = 3
-    W3, H3 = w * S, h * S
-    im = draw_vertical_gradient(W3, H3, (54, 14, 22, 255), (124, 28, 24, 255))
-    add_glow(im, (int(W3 * 0.22), int(H3 * 0.12), int(W3 * 0.78), int(H3 * 0.68)), (244, 166, 70, 125), radius=36)
-    d = ImageDraw.Draw(im, "RGBA")
-
-    # Great Hall eaves & gold cornice
-    d.polygon([(0, 0), (W3, 0), (W3, int(H3 * 0.16)), (0, int(H3 * 0.16))], fill=(80, 14, 20))
-    d.rectangle((0, int(H3 * 0.15), W3, int(H3 * 0.20)), fill=(224, 180, 88))
-    d.rectangle((0, int(H3 * 0.17), W3, int(H3 * 0.18)), fill=(250, 220, 136, 175))
-    d.rectangle((0, int(H3 * 0.20), W3, int(H3 * 0.22)), fill=(30, 12, 16))
-
-    # Shaded crimson columns (3D cylindrical volume, no harsh outline)
-    for px_f in [0.05, 0.19, 0.75, 0.89]:
-        px, pw = int(W3 * px_f), int(W3 * 0.064)
-        d.rectangle((px, int(H3 * 0.22), px + pw, H3), fill=(138, 22, 26))
-        d.rectangle((px + 4, int(H3 * 0.22), px + int(pw * 0.34), H3), fill=(214, 78, 60, 155))
-        d.rectangle((px + int(pw * 0.70), int(H3 * 0.22), px + pw, H3), fill=(72, 10, 14, 170))
-
-    # Deep crimson velvet drapery
-    d.rectangle((int(W3 * 0.27), int(H3 * 0.22), int(W3 * 0.73), H3), fill=(108, 14, 20))
-    for dx_f in range(28, 73, 5):
-        dx = int(W3 * (dx_f / 100.0))
-        d.rectangle((dx, int(H3 * 0.22), dx + 10, int(H3 * 0.80)), fill=(74, 10, 16, 125))
-        d.line([(dx + 12, int(H3 * 0.22)), (dx + 12, int(H3 * 0.80))], fill=(172, 38, 38, 100), width=3)
-
-    add_sun_shafts(im, (0.28, 0.08), (0.52, 0.72), tint=(255, 214, 134), alpha=48, spread=0.22)
-    add_sun_shafts(im, (0.72, 0.08), (0.48, 0.72), tint=(255, 214, 134), alpha=44, spread=0.22)
-
-    cx, cy = W3 // 2, int(H3 * 0.34)
-    add_glow(im, (cx - 88, cy - 88, cx + 88, cy + 88), (255, 218, 114, 115), radius=26)
-    d = ImageDraw.Draw(im, "RGBA")
-    d.ellipse((cx - 50, cy - 50, cx + 50, cy + 50), fill=(230, 186, 90))
-    d.ellipse((cx - 35, cy - 35, cx + 35, cy + 35), fill=(156, 24, 28), outline=(248, 214, 122), width=3)
-
-    # Ceremonial flags
-    for fx in [int(W3 * 0.33), int(W3 * 0.67)]:
-        d.line([(fx, int(H3 * 0.23)), (fx, int(H3 * 0.80))], fill=(230, 190, 96), width=5)
-        d.polygon([(fx, int(H3 * 0.24)), (fx - 10, int(H3 * 0.27)), (fx + 10, int(H3 * 0.27))], fill=(248, 212, 112))
-        side = -1 if fx < cx else 1
-        d.polygon(
-            [(fx, int(H3 * 0.29)), (fx + side * 66, int(H3 * 0.34)), (fx + side * 46, int(H3 * 0.62)), (fx, int(H3 * 0.60))],
-            fill=(206, 32, 38),
-        )
-        d.polygon(
-            [(fx + side * 26, int(H3 * 0.31)), (fx + side * 52, int(H3 * 0.33)), (fx + side * 38, int(H3 * 0.61)), (fx + side * 18, int(H3 * 0.60))],
-            fill=(152, 18, 24, 135),
-        )
-
-    # Palace lanterns
-    for lx in [int(W3 * 0.14), int(W3 * 0.86)]:
-        add_glow(im, (lx - 52, int(H3 * 0.23), lx + 52, int(H3 * 0.50)), (255, 206, 98, 135), radius=22)
-        d = ImageDraw.Draw(im, "RGBA")
-        d.line([(lx, int(H3 * 0.20)), (lx, int(H3 * 0.29))], fill=(230, 192, 104), width=4)
-        d.ellipse((lx - 24, int(H3 * 0.29), lx + 24, int(H3 * 0.44)), fill=(244, 88, 48))
-        d.ellipse((lx - 12, int(H3 * 0.32), lx + 12, int(H3 * 0.41)), fill=(255, 234, 136, 225))
-
-    # Dais & rim-lit summit silhouettes
-    d.rectangle((int(W3 * 0.26), int(H3 * 0.65), int(W3 * 0.74), int(H3 * 0.74)), fill=(164, 22, 26))
-    for sx, dir_s in [(int(W3 * 0.42), 1), (int(W3 * 0.58), -1)]:
-        d.ellipse((sx - 22, int(H3 * 0.39), sx + 22, int(H3 * 0.51)), fill=(20, 20, 26), outline=(244, 206, 128, 165), width=3)
-        d.polygon([(sx - 40, int(H3 * 0.68)), (sx - 29, int(H3 * 0.51)), (sx + 29, int(H3 * 0.51)), (sx + 40, int(H3 * 0.68))], fill=(20, 20, 26))
-        d.line([(sx + dir_s * 12, int(H3 * 0.55)), (cx, int(H3 * 0.58))], fill=(20, 20, 26), width=13)
-
-    out = im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-    return apply_gouache_finish(out, seed=313, warm_strength=8.0, brush_strength=7.0, vignette=0.14)
-
-
-def render_venezuela_full(w: int, h: int) -> Image.Image:
-    S = 3
-    W3, H3 = w * S, h * S
-    im = draw_vertical_gradient(W3, H3, (58, 134, 196, 255), (222, 232, 224, 255))
-    add_glow(im, (int(W3 * 0.64), int(H3 * 0.04), int(W3 * 0.94), int(H3 * 0.34)), (255, 244, 194, 190), radius=26)
-    add_cloud_layer(im, 0.04, 0.32, seed=511, tint=(255, 250, 238), alpha_max=82)
-    d = ImageDraw.Draw(im, "RGBA")
-
-    # Atmospheric-perspective Ávila mountain ridges (no outlines)
-    d.polygon(
-        [(0, int(H3 * 0.50)), (int(W3 * 0.20), int(H3 * 0.27)), (int(W3 * 0.40), int(H3 * 0.37)), (int(W3 * 0.62), int(H3 * 0.17)), (int(W3 * 0.84), int(H3 * 0.29)), (W3, int(H3 * 0.23)), (W3, int(H3 * 0.60)), (0, int(H3 * 0.60))],
-        fill=(44, 88, 70),
-    )
-    d.polygon(
-        [(0, int(H3 * 0.54)), (int(W3 * 0.30), int(H3 * 0.39)), (int(W3 * 0.56), int(H3 * 0.43)), (int(W3 * 0.88), int(H3 * 0.33)), (W3, int(H3 * 0.39)), (W3, int(H3 * 0.62)), (0, int(H3 * 0.62))],
-        fill=(64, 118, 86),
-    )
-    add_sun_shafts(im, (0.82, 0.14), (0.35, 0.56), tint=(255, 242, 194), alpha=48, spread=0.35)
-    d = ImageDraw.Draw(im, "RGBA")
-
-    # Aircraft + shaded fuselage + boarding stairs
-    d.polygon([(0, int(H3 * 0.21)), (int(W3 * 0.28), int(H3 * 0.24)), (int(W3 * 0.35), int(H3 * 0.31)), (int(W3 * 0.30), int(H3 * 0.37)), (0, int(H3 * 0.37))], fill=(246, 242, 234))
-    d.polygon([(0, int(H3 * 0.32)), (int(W3 * 0.34), int(H3 * 0.32)), (int(W3 * 0.30), int(H3 * 0.37)), (0, int(H3 * 0.37))], fill=(208, 206, 200))
-    d.rectangle((0, int(H3 * 0.28), int(W3 * 0.31), int(H3 * 0.31)), fill=(26, 74, 140))
-    for s in range(6):
-        sx, sy = int(W3 * 0.26) + s * 18, int(H3 * 0.36) + s * 13
-        d.rectangle((sx, sy, sx + 32, sy + 10), fill=(210, 208, 198))
-    d.line([(int(W3 * 0.27), int(H3 * 0.30)), (int(W3 * 0.44), int(H3 * 0.53))], fill=(52, 60, 72), width=4)
-
-    px, py = int(W3 * 0.30), int(H3 * 0.29)
-    d.ellipse((px - 12, py - 20, px + 12, py + 2), fill=(214, 174, 146))
-    d.arc((px - 12, py - 22, px + 12, py - 4), 180, 360, fill=(240, 240, 244), width=6)
-    d.polygon([(px - 18, py + 42), (px - 14, py + 4), (px + 14, py + 4), (px + 18, py + 42)], fill=(22, 32, 48))
-    d.line([(px + 12, py + 9), (px + 30, py - 12)], fill=(22, 32, 48), width=8)
-
-    d.rectangle((0, int(H3 * 0.58), W3, H3), fill=(38, 42, 50))
-    for fx_f, fy_f, fw_f in [(0.52, 0.33, 0.14), (0.68, 0.26, 0.16), (0.83, 0.32, 0.14)]:
-        fx, fy, fw, fh = int(W3 * fx_f), int(H3 * fy_f), int(W3 * fw_f), int(H3 * 0.18)
-        d.line([(fx, fy), (fx, int(H3 * 0.70))], fill=(28, 28, 34), width=4)
-        d.rectangle((fx, fy, fx + fw, fy + fh // 3), fill=(244, 200, 44))
-        d.rectangle((fx, fy + fh // 3, fx + fw, fy + 2 * fh // 3), fill=(24, 66, 162))
-        d.rectangle((fx, fy + 2 * fh // 3, fx + fw, fy + fh), fill=(208, 36, 44))
-    for cx_i in range(int(W3 * 0.38), W3, 34):
-        ch = 54 + ((cx_i * 17) % 24)
-        by_c = int(H3 * 0.67)
-        d.ellipse((cx_i - 10, by_c - ch - 18, cx_i + 10, by_c - ch + 2), fill=(20, 24, 32))
-        d.polygon([(cx_i - 17, by_c), (cx_i - 11, by_c - ch), (cx_i + 11, by_c - ch), (cx_i + 17, by_c)], fill=(20, 24, 32))
-
-    out = im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-    return apply_gouache_finish(out, seed=515, warm_strength=8.0, brush_strength=7.0, vignette=0.12)
-
-
-def render_nvidia_full(w: int, h: int) -> Image.Image:
-    S = 3
-    W3, H3 = w * S, h * S
-    im = draw_vertical_gradient(W3, H3, (16, 28, 44, 255), (34, 58, 64, 255))
-    add_glow(im, (int(W3 * 0.24), int(H3 * 0.10), int(W3 * 0.76), int(H3 * 0.60)), (68, 234, 150, 135), radius=30)
-    add_sun_shafts(im, (0.50, 0.02), (0.50, 0.66), tint=(180, 248, 210), alpha=44, spread=0.30)
-    d = ImageDraw.Draw(im, "RGBA")
-
-    trace_col = (84, 234, 154, 145)
-    for ty in [0.14, 0.27, 0.40, 0.53]:
-        y = int(H3 * ty)
-        d.line([(0, y), (int(W3 * 0.32), y), (int(W3 * 0.38), y - 16)], fill=trace_col, width=4)
-        d.line([(W3, y), (int(W3 * 0.68), y), (int(W3 * 0.62), y - 16)], fill=trace_col, width=4)
-
-    for cx_f in [0.10, 0.24, 0.76, 0.90]:
-        cx = int(W3 * cx_f)
-        d.rectangle((cx - 22, 0, cx + 22, int(H3 * 0.62)), fill=(224, 214, 192, 92))
-        d.rectangle((cx - 10, 0, cx + 3, int(H3 * 0.62)), fill=(248, 240, 224, 62))
-
-    dx, dy, ds = int(W3 * 0.50), int(H3 * 0.32), int(H3 * 0.20)
-    d.rounded_rectangle((dx - ds, dy - ds, dx + ds, dy + ds), radius=14, fill=(14, 72, 50, 236), outline=(112, 244, 170), width=4)
-    d.rounded_rectangle((dx - ds + 22, dy - ds + 22, dx + ds - 22, dy + ds - 22), radius=8, fill=(28, 122, 84))
-    for off in range(-ds + 24, ds - 16, 24):
-        d.line([(dx + off, dy - ds - 12), (dx + off, dy - ds)], fill=(232, 194, 106), width=4)
-        d.line([(dx - ds - 12, dy + off), (dx - ds, dy + off)], fill=(232, 194, 106), width=4)
-        d.line([(dx + ds, dy + off), (dx + ds + 12, dy + off)], fill=(232, 194, 106), width=4)
-
-    wx, wy = W3 // 2, int(H3 * 0.44)
-    d.ellipse((wx - 26, wy - 56, wx + 26, wy - 4), fill=(22, 24, 30), outline=(238, 230, 210, 175), width=3)
-    d.polygon([(wx - 76, int(H3 * 0.68)), (wx - 48, wy), (wx + 48, wy), (wx + 76, int(H3 * 0.68))], fill=(18, 20, 26))
-    d.polygon([(wx - 14, wy), (wx, wy + 38), (wx + 14, wy)], fill=(54, 58, 68))
-
-    d.rectangle((0, int(H3 * 0.62), W3, H3), fill=(82, 38, 22))
-    d.rectangle((0, int(H3 * 0.62), W3, int(H3 * 0.65)), fill=(146, 80, 48))
-    for mx, lean in [(wx - 62, 22), (wx + 62, -22)]:
-        d.rectangle((mx - 11, int(H3 * 0.60), mx + 11, int(H3 * 0.65)), fill=(28, 30, 36))
-        d.line([(mx, int(H3 * 0.60)), (mx + lean, int(H3 * 0.48))], fill=(220, 202, 150), width=5)
-        d.ellipse((mx + lean - 8, int(H3 * 0.46), mx + lean + 8, int(H3 * 0.50)), fill=(30, 32, 38))
-
-    out = im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-    return apply_gouache_finish(out, seed=616, warm_strength=7.0, brush_strength=7.0, vignette=0.14)
-
-
-def render_riyadh_full(w: int, h: int) -> Image.Image:
-    S = 3
-    W3, H3 = w * S, h * S
-    im = draw_vertical_gradient(W3, H3, (14, 24, 52, 255), (86, 56, 88, 255))
-    add_glow(im, (int(W3 * 0.54), int(H3 * 0.12), int(W3 * 0.84), int(H3 * 0.44)), (248, 112, 52, 175), radius=28)
-    add_cloud_layer(im, 0.08, 0.38, seed=811, tint=(184, 148, 168), alpha_max=50)
-    d = ImageDraw.Draw(im, "RGBA")
-
-    d.rectangle((0, int(H3 * 0.52), W3, H3), fill=(42, 32, 54))
-    for tx_f, ty_f, tw_f in [(0.08, 0.42, 0.09), (0.21, 0.34, 0.10), (0.64, 0.30, 0.11), (0.78, 0.38, 0.10), (0.89, 0.44, 0.08)]:
-        tx, ty, tw = int(W3 * tx_f), int(H3 * ty_f), int(W3 * tw_f)
-        d.rectangle((tx, ty, tx + tw, H3), fill=(26, 30, 50))
-        d.rectangle((tx, ty, tx + int(tw * 0.25), H3), fill=(44, 50, 78, 120))
-        for wy in range(ty + 14, int(H3 * 0.70), 16):
-            d.line([(tx + 8, wy), (tx + tw - 8, wy)], fill=(162, 190, 232, 115), width=3)
-
-    sx, sy = int(W3 * 0.69), int(H3 * 0.34)
-    for k, rad in enumerate([16, 22, 28, 34]):
-        d.ellipse((sx + k * 20 - rad, sy - k * 12 - rad, sx + k * 20 + rad, sy - k * 12 + rad), fill=(140, 140, 154, 175 - k * 25))
-    d.ellipse((sx - 11, sy - 9, sx + 11, sy + 13), fill=(250, 140, 52, 235))
-
-    kx, kw, ky = int(W3 * 0.44), int(W3 * 0.16), int(H3 * 0.10)
-    d.polygon([(kx - kw // 2, H3), (kx - int(kw * 0.36), ky), (kx + int(kw * 0.36), ky), (kx + kw // 2, H3)], fill=(52, 68, 102))
-    d.polygon([(kx - kw // 2, H3), (kx - int(kw * 0.36), ky), (kx, ky), (kx - int(kw * 0.12), H3)], fill=(76, 98, 138, 135))
-    cut_pts = [(int(kx + (-1.0 + 2.0 * (i / 20.0)) * (kw * 0.25)), int(ky + 88 - (1.0 - (-1.0 + 2.0 * (i / 20.0)) ** 2) * 76)) for i in range(21)]
-    cut_pts.extend([(int(kx + kw * 0.25), ky + 12), (int(kx - kw * 0.25), ky + 12)])
-    d.polygon(cut_pts, fill=(24, 28, 56))
-    d.rectangle((int(kx - kw * 0.34), ky + 6, int(kx + kw * 0.34), ky + 15), fill=(220, 232, 252))
-
-    pts = [(int(W3 * (0.14 + (i / 24.0) * 0.56)), int(H3 * (0.60 - math.sin((i / 24.0) * math.pi * 0.78) * 0.48))) for i in range(25)]
-    d.line(pts, fill=(255, 228, 138, 245), width=7)
-    d.line(pts, fill=(255, 255, 245), width=3)
-    ix, iy = pts[-1]
-    d.ellipse((ix - 34, iy - 34, ix + 34, iy + 34), fill=(248, 96, 48, 160))
-    d.ellipse((ix - 15, iy - 15, ix + 15, iy + 15), fill=(255, 240, 162))
-
-    out = im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-    return apply_gouache_finish(out, seed=818, warm_strength=7.0, brush_strength=7.0, vignette=0.14)
-
-
-def render_nepal_full(w: int, h: int) -> Image.Image:
-    S = 3
-    W3, H3 = w * S, h * S
-    im = draw_vertical_gradient(W3, H3, (22, 36, 74, 255), (114, 136, 176, 255))
-    add_glow(im, (int(W3 * 0.32), int(H3 * 0.04), int(W3 * 0.88), int(H3 * 0.36)), (250, 188, 128, 100), radius=30)
-    add_cloud_layer(im, 0.32, 0.54, seed=711, tint=(216, 226, 244), alpha_max=76)
-    d = ImageDraw.Draw(im, "RGBA")
-
-    ridges = [
-        [(0, int(H3 * 0.50)), (int(W3 * 0.14), int(H3 * 0.18)), (int(W3 * 0.22), int(H3 * 0.26)), (int(W3 * 0.34), int(H3 * 0.10)), (int(W3 * 0.48), int(H3 * 0.44))],
-        [(int(W3 * 0.30), int(H3 * 0.48)), (int(W3 * 0.52), int(H3 * 0.06)), (int(W3 * 0.66), int(H3 * 0.26)), (int(W3 * 0.78), int(H3 * 0.46))],
-        [(int(W3 * 0.60), int(H3 * 0.48)), (int(W3 * 0.82), int(H3 * 0.12)), (int(W3 * 0.91), int(H3 * 0.22)), (W3, int(H3 * 0.16)), (W3, int(H3 * 0.50))],
-    ]
-    for r in ridges:
-        d.polygon(r, fill=(72, 94, 132))
-    snow_polys = [
-        [(int(W3 * 0.14), int(H3 * 0.18)), (int(W3 * 0.08), int(H3 * 0.30)), (int(W3 * 0.16), int(H3 * 0.27)), (int(W3 * 0.22), int(H3 * 0.26))],
-        [(int(W3 * 0.34), int(H3 * 0.10)), (int(W3 * 0.27), int(H3 * 0.26)), (int(W3 * 0.35), int(H3 * 0.23)), (int(W3 * 0.40), int(H3 * 0.26))],
-        [(int(W3 * 0.52), int(H3 * 0.06)), (int(W3 * 0.42), int(H3 * 0.25)), (int(W3 * 0.53), int(H3 * 0.21)), (int(W3 * 0.60), int(H3 * 0.24))],
-        [(int(W3 * 0.82), int(H3 * 0.12)), (int(W3 * 0.73), int(H3 * 0.27)), (int(W3 * 0.83), int(H3 * 0.23)), (int(W3 * 0.90), int(H3 * 0.26))],
-    ]
-    for sp in snow_polys:
-        d.polygon(sp, fill=(248, 246, 250))
-
-    d.polygon([(0, int(H3 * 0.38)), (int(W3 * 0.38), int(H3 * 0.52)), (0, int(H3 * 0.68))], fill=(40, 52, 48))
-    d.polygon([(W3, int(H3 * 0.36)), (int(W3 * 0.62), int(H3 * 0.52)), (W3, int(H3 * 0.68))], fill=(32, 44, 42))
-    d.polygon([(int(W3 * 0.36), int(H3 * 0.48)), (int(W3 * 0.64), int(H3 * 0.48)), (int(W3 * 0.82), int(H3 * 0.80)), (int(W3 * 0.18), int(H3 * 0.80))], fill=(122, 96, 76))
-
-    flag_cols = [(36, 98, 186), (244, 242, 234), (204, 46, 46), (38, 138, 76), (238, 186, 46)]
-    rope_pts = [(int(W3 * (0.06 + (i / 12.0) * 0.88)), int(H3 * (0.28 + math.sin((i / 12.0) * math.pi) * 0.09))) for i in range(13)]
-    d.line(rope_pts, fill=(32, 34, 42), width=3)
-    for i in range(10):
-        t = (i + 0.5) / 10.5
-        fx, fy = int(W3 * (0.10 + t * 0.80)), int(H3 * (0.28 + math.sin(t * math.pi) * 0.09))
-        d.polygon([(fx, fy), (fx + 32, fy + 2), (fx + 28, fy + 28), (fx - 3, fy + 26)], fill=flag_cols[i % 5])
-
-    d.polygon([(0, int(H3 * 0.50)), (W3, int(H3 * 0.50)), (W3, H3), (0, H3)], fill=(18, 20, 26))
-    for cx_f in [0.16, 0.27, 0.38, 0.50, 0.62, 0.73, 0.84]:
-        cx, cy = int(W3 * cx_f), int(H3 * 0.53)
-        add_glow(im, (cx - 36, cy - 36, cx + 36, cy + 16), (255, 210, 90, 185), radius=16)
-        d = ImageDraw.Draw(im, "RGBA")
-        d.polygon([(cx - 11, cy + 2), (cx + 11, cy + 2), (cx + 7, cy + 11), (cx - 7, cy + 11)], fill=(220, 172, 82))
-        d.polygon([(cx, cy - 17), (cx + 6, cy - 2), (cx, cy + 2), (cx - 6, cy - 2)], fill=(255, 242, 156))
-
-    out = im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-    return apply_gouache_finish(out, seed=717, warm_strength=8.0, brush_strength=7.0, vignette=0.14)
-
-
-def render_economy_apac_full(w: int, h: int) -> Image.Image:
-    """Dusk financial skyline & Sydney Opera House harbor + golden growth trajectory (#9)."""
-    S = 3
-    W3, H3 = w * S, h * S
-    im = draw_vertical_gradient(W3, H3, (20, 44, 82, 255), (222, 146, 86, 255))
-    add_glow(im, (int(W3 * 0.36), int(H3 * 0.14), int(W3 * 0.84), int(H3 * 0.56)), (255, 214, 126, 145), radius=28)
-    add_cloud_layer(im, 0.04, 0.34, seed=921, tint=(255, 218, 170), alpha_max=68)
-    d = ImageDraw.Draw(im, "RGBA")
-
-    # Distant harbor skyline on left (glass financial towers with lit golden windows)
-    towers = [
-        (0.06, 0.29, 0.09, (28, 44, 72)),
-        (0.16, 0.24, 0.10, (34, 54, 86)),
-        (0.27, 0.30, 0.09, (26, 40, 68)),
-        (0.37, 0.25, 0.08, (36, 56, 88)),
-    ]
-    for tx_f, ty_f, tw_f, tcol in towers:
-        tx, ty, tw = int(W3 * tx_f), int(H3 * ty_f), int(W3 * tw_f)
-        d.rectangle((tx, ty, tx + tw, int(H3 * 0.54)), fill=tcol)
-        d.rectangle((tx, ty, tx + int(tw * 0.28), int(H3 * 0.54)), fill=(62, 92, 134, 115))
-        for wy in range(ty + 14, int(H3 * 0.50), 14):
-            d.line([(tx + 8, wy), (tx + tw - 8, wy)], fill=(246, 212, 132, 125), width=3)
-
-    # Harbor dark blue water band
-    d.rectangle((0, int(H3 * 0.50), W3, H3), fill=(16, 38, 68))
-
-    # Iconic illuminated white Sydney Opera House sails on right
-    ox = int(W3 * 0.68)
-    oy = int(H3 * 0.52)
-    d.polygon([(ox - 160, oy), (ox + 170, oy), (ox + 150, oy + 16), (ox - 140, oy + 16)], fill=(66, 60, 56))
-    sails = [
-        [(ox - 130, oy), (ox - 68, oy - 118), (ox - 18, oy)],
-        [(ox - 54, oy), (ox + 18, oy - 144), (ox + 72, oy)],
-        [(ox + 34, oy), (ox + 96, oy - 102), (ox + 136, oy)],
-        [(ox + 104, oy), (ox + 148, oy - 68), (ox + 170, oy)],
-    ]
-    for idx_s, s_poly in enumerate(sails):
-        d.polygon(s_poly, fill=(244, 240, 232))
-        # Shaded right inner face for architectural depth
-        p0, p1, p2 = s_poly
-        d.polygon([p1, p2, ((p0[0] + p2[0]) // 2 + 6, oy)], fill=(204, 198, 192, 175))
-
-    # Golden upward global growth trajectory line + glow
-    chart_pts = [
-        (int(W3 * 0.08), int(H3 * 0.46)),
-        (int(W3 * 0.24), int(H3 * 0.39)),
-        (int(W3 * 0.40), int(H3 * 0.42)),
-        (int(W3 * 0.58), int(H3 * 0.27)),
-        (int(W3 * 0.74), int(H3 * 0.21)),
-        (int(W3 * 0.90), int(H3 * 0.12)),
-    ]
-    add_glow(im, (int(W3 * 0.50), int(H3 * 0.04), int(W3 * 0.96), int(H3 * 0.34)), (255, 224, 118, 125), radius=24)
-    d = ImageDraw.Draw(im, "RGBA")
-    d.line(chart_pts, fill=(255, 214, 96, 235), width=8)
-    for cx_p, cy_p in chart_pts:
-        d.ellipse((cx_p - 8, cy_p - 8, cx_p + 8, cy_p + 8), fill=(255, 246, 196))
-
-    add_water_shimmer(im, 0.52, 0.72, 0.66, seed=924, tint=(255, 222, 148), alpha_max=125)
-    out = im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-    return apply_gouache_finish(out, seed=925, warm_strength=8.0, brush_strength=7.0, vignette=0.14)
-
-
-# ---------------------------------------------------------------------------
-# Wide 666x210 World Dispatch Map (Pins 1-9 + Gold Bonus Diamonds)
-# ---------------------------------------------------------------------------
-
-def lonlat_to_xy(lon: float, lat: float, w: int, h: int) -> tuple[int, int]:
-    x = int(round((lon + 180.0) / 360.0 * w))
-    y = int(round((90.0 - lat) / 160.0 * h))
-    return x, y
-
-
-def render_world_map(w: int, h: int) -> Image.Image:
-    S = 3
-    W3, H3 = w * S, h * S
-    im = draw_vertical_gradient(W3, H3, (18, 48, 82, 255), (12, 32, 58, 255))
-    d = ImageDraw.Draw(im, "RGBA")
-
-    grid_col = (50, 88, 128, 150)
-    for lon in range(-150, 180, 30):
-        gx, _ = lonlat_to_xy(lon, 0, W3, H3)
-        d.line([(gx, 0), (gx, H3)], fill=grid_col, width=2)
-    for lat in [-30, 0, 30, 60]:
-        _, gy = lonlat_to_xy(0, lat, W3, H3)
-        d.line([(0, gy), (W3, gy)], fill=(74, 118, 166, 185) if lat == 0 else grid_col, width=3 if lat == 0 else 2)
+def svg_beijing() -> str:
+    return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bj-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A1118"/><stop offset="55%" stop-color="#8A1C22"/><stop offset="100%" stop-color="#5B1218"/>
+    </linearGradient>
+    <radialGradient id="bj-glow" cx="50%" cy="44%" r="48%">
+      <stop offset="0%" stop-color="#FFD97D" stop-opacity="0.72"/><stop offset="100%" stop-color="#FFD97D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bj-col" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D44D3D"/><stop offset="45%" stop-color="#9B1D22"/><stop offset="100%" stop-color="#4D0A0E"/>
+    </linearGradient>
+    <linearGradient id="bj-shaft" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#FFE6A3" stop-opacity="0.28"/><stop offset="100%" stop-color="#FFE6A3" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="244" height="100" fill="url(#bj-bg)"/>
+  <rect x="64" y="20" width="116" height="68" fill="#6F1016"/>
+  <path d="M74,20 C76,50 74,70 76,88 M90,20 C88,50 90,70 88,88 M106,20 C108,50 106,70 108,88 M136,20 C134,50 136,70 134,88 M152,20 C154,50 152,70 154,88 M168,20 C166,50 168,70 166,88" stroke="#4D0A0E" stroke-width="3" fill="none" opacity="0.55"/>
+  <polygon points="56,18 100,18 134,88 74,88" fill="url(#bj-shaft)"/>
+  <polygon points="188,18 144,18 110,88 170,88" fill="url(#bj-shaft)"/>
+  <rect x="0" y="0" width="244" height="15" fill="#520E15"/>
+  <rect x="0" y="14" width="244" height="4" fill="#DFAF52"/>
+  <rect x="0" y="18" width="244" height="2" fill="#2A090D"/>
+  <rect x="12" y="20" width="15" height="80" fill="url(#bj-col)"/>
+  <rect x="40" y="20" width="14" height="80" fill="url(#bj-col)"/>
+  <rect x="190" y="20" width="14" height="80" fill="url(#bj-col)"/>
+  <rect x="217" y="20" width="15" height="80" fill="url(#bj-col)"/>
+  <circle cx="122" cy="40" r="34" fill="url(#bj-glow)"/>
+  <circle cx="122" cy="36" r="11" fill="#E3B353"/>
+  <circle cx="122" cy="36" r="7.5" fill="#9E1920" stroke="#F6D582" stroke-width="1.2"/>
+  <line x1="80" y1="23" x2="80" y2="85" stroke="#DFB459" stroke-width="1.8"/>
+  <path d="M80,26 Q98,32 95,46 Q89,60 80,62 Z" fill="#C92028"/>
+  <line x1="164" y1="23" x2="164" y2="85" stroke="#DFB459" stroke-width="1.8"/>
+  <path d="M164,26 Q146,32 149,46 Q155,60 164,62 Z" fill="#C92028"/>
+  <circle cx="33" cy="37" r="14" fill="url(#bj-glow)"/>
+  <line x1="33" y1="20" x2="33" y2="30" stroke="#DFB459" stroke-width="1.3"/>
+  <ellipse cx="33" cy="37" rx="5.5" ry="7.5" fill="#EE532F"/>
+  <ellipse cx="33" cy="37" rx="2.8" ry="4" fill="#FFE082"/>
+  <circle cx="211" cy="37" r="14" fill="url(#bj-glow)"/>
+  <line x1="211" y1="20" x2="211" y2="30" stroke="#DFB459" stroke-width="1.3"/>
+  <ellipse cx="211" cy="37" rx="5.5" ry="7.5" fill="#EE532F"/>
+  <ellipse cx="211" cy="37" rx="2.8" ry="4" fill="#FFE082"/>
+  <polygon points="48,88 196,88 214,100 30,100" fill="#B21820"/>
+  <polygon points="62,88 182,88 194,100 50,100" fill="#8C1319"/>
+  <!-- Leaders meeting -->
+  <circle cx="102" cy="54" r="5.5" fill="#181A22" stroke="#F0C775" stroke-width="0.9"/>
+  <path d="M92,88 L95,62 Q102,59 109,62 L112,88 Z" fill="#181A22"/>
+  <circle cx="142" cy="54" r="5.5" fill="#181A22" stroke="#F0C775" stroke-width="0.9"/>
+  <path d="M132,88 L135,62 Q142,59 149,62 L152,88 Z" fill="#181A22"/>
+  <path d="M107,67 L122,71 L137,67" stroke="#181A22" stroke-width="4" stroke-linecap="round" fill="none"/>
+</svg>"""
+
+
+def svg_mauritania() -> str:
+    return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="mr-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#223F73"/><stop offset="55%" stop-color="#99776D"/><stop offset="100%" stop-color="#E7934F"/>
+    </linearGradient>
+    <radialGradient id="mr-sun" cx="38%" cy="40%" r="36%">
+      <stop offset="0%" stop-color="#FFF0AC"/><stop offset="45%" stop-color="#FFD174" stop-opacity="0.65"/><stop offset="100%" stop-color="#FFD174" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mr-beam" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#FFF5BA" stop-opacity="0.72"/><stop offset="100%" stop-color="#FFF5BA" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+  <rect width="244" height="100" fill="url(#mr-sky)"/>
+  <circle cx="92" cy="40" r="46" fill="url(#mr-sun)"/>
+  <path d="M130,52 Q178,34 244,44 L244,58 L122,58 Z" fill="#E3BC84"/>
+  <path d="M178,38 Q210,44 244,44 L244,56 L160,56 Z" fill="#B88B57" opacity="0.72"/>
+  <!-- Patrol ship + searchlight -->
+  <polygon points="18,52 54,52 58,45 24,45" fill="#192538"/>
+  <rect x="30" y="37" width="15" height="8" rx="1" fill="#F2F4F8"/>
+  <polygon points="45,41 196,64 114,78" fill="url(#mr-beam)"/>
+  <circle cx="44" cy="41" r="2.6" fill="#FFF8CE"/>
+  <!-- Ocean swells -->
+  <path d="M0,53 Q40,48 80,53 T160,53 T244,53 L244,100 L0,100 Z" fill="#214E78"/>
+  <path d="M0,53 Q40,48 80,53 T160,53 T244,53" stroke="#CDE6FA" stroke-width="1.4" fill="none"/>
+  <path d="M0,66 Q42,61 84,66 T168,66 T244,66 L244,100 L0,100 Z" fill="#183D62"/>
+  <path d="M0,66 Q42,61 84,66 T168,66 T244,66" stroke="#C6E2F9" stroke-width="1.3" fill="none"/>
+  <!-- Capsized ochre pirogue -->
+  <path d="M108,71 Q136,52 178,61 L182,73 Z" fill="#C47438"/>
+  <path d="M108,71 Q136,52 178,61" stroke="#FFEBBC" stroke-width="1.8" fill="none"/>
+  <path d="M126,64 L129,72 M140,61 L143,72 M154,61 L157,72 M167,63 L169,72" stroke="#683718" stroke-width="1.4"/>
+  <path d="M0,81 Q44,76 88,81 T176,81 T244,81 L244,100 L0,100 Z" fill="#102C49"/>
+  <path d="M0,81 Q44,76 88,81 T176,81 T244,81" stroke="#B6D9F5" stroke-width="1.2" fill="none"/>
+  <path d="M0,92 Q46,88 92,92 T184,92 T244,92 L244,100 L0,100 Z" fill="#0A1E36"/>
+</svg>"""
+
+
+def svg_venezuela() -> str:
+    return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="vz-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3C87C5"/><stop offset="100%" stop-color="#DDE9E2"/>
+    </linearGradient>
+    <radialGradient id="vz-sun" cx="82%" cy="22%" r="28%">
+      <stop offset="0%" stop-color="#FFF6C8"/><stop offset="100%" stop-color="#FFF6C8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="244" height="100" fill="url(#vz-sky)"/>
+  <circle cx="200" cy="22" r="32" fill="url(#vz-sun)"/>
+  <path d="M0,62 Q36,36 68,46 Q106,20 144,36 Q188,18 244,34 L244,74 L0,74 Z" fill="#2E5B47"/>
+  <path d="M0,68 Q56,48 110,54 Q172,38 244,50 L244,76 L0,76 Z" fill="#447A59"/>
+  <!-- Aircraft & airstairs -->
+  <path d="M0,28 L66,31 Q78,33 82,39 L74,45 L0,45 Z" fill="#F4F1EA"/>
+  <rect x="0" y="36" width="75" height="3.5" fill="#1C4B8E"/>
+  <path d="M64,45 L72,45 L72,49 L80,49 L80,53 L88,53 L88,57 L96,57 L96,61 L104,61 L104,66 L64,66 Z" fill="#C9C7BD" opacity="0.9"/>
+  <line x1="65" y1="41" x2="108" y2="69" stroke="#36404D" stroke-width="1.4"/>
+  <!-- Returning leader silhouette -->
+  <circle cx="72" cy="36" r="3.4" fill="#D5AD90"/>
+  <rect x="68.5" y="40" width="7" height="12" rx="1.5" fill="#182334"/>
+  <line x1="75" y1="43" x2="82" y2="35" stroke="#182334" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Tarmac & flags -->
+  <rect x="0" y="68" width="244" height="32" fill="#282E38"/>
+  <g>
+    <line x1="126" y1="40" x2="126" y2="82" stroke="#1E2028" stroke-width="1.3"/>
+    <rect x="126" y="40" width="32" height="6.5" fill="#F3C72B"/>
+    <rect x="126" y="46.5" width="32" height="6.5" fill="#1842A0"/>
+    <rect x="126" y="53" width="32" height="6.5" fill="#CE232B"/>
+    <line x1="164" y1="33" x2="164" y2="82" stroke="#1E2028" stroke-width="1.3"/>
+    <rect x="164" y="33" width="36" height="7" fill="#F3C72B"/>
+    <rect x="164" y="40" width="36" height="7" fill="#1842A0"/>
+    <rect x="164" y="47" width="36" height="7" fill="#CE232B"/>
+    <line x1="205" y1="40" x2="205" y2="82" stroke="#1E2028" stroke-width="1.3"/>
+    <rect x="205" y="40" width="32" height="6.5" fill="#F3C72B"/>
+    <rect x="205" y="46.5" width="32" height="6.5" fill="#1842A0"/>
+    <rect x="205" y="53" width="32" height="6.5" fill="#CE232B"/>
+  </g>
+  <path d="M98,100 L102,75 Q106,71 110,75 L112,86 L116,73 Q120,69 124,73 L127,86 L132,74 Q136,70 140,74 L144,86 L149,73 Q153,69 157,73 L161,86 L166,74 Q170,70 174,74 L179,86 L184,73 Q188,69 192,73 L196,86 L201,74 Q205,70 209,74 L214,86 L219,73 Q223,69 227,73 L233,100 Z" fill="#13161E"/>
+</svg>"""
+
+
+def svg_nvidia() -> str:
+    return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="nv-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#111E2F"/><stop offset="100%" stop-color="#243E45"/>
+    </linearGradient>
+    <radialGradient id="nv-glow" cx="50%" cy="44%" r="38%">
+      <stop offset="0%" stop-color="#4AE896" stop-opacity="0.58"/><stop offset="100%" stop-color="#4AE896" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="244" height="100" fill="url(#nv-bg)"/>
+  <circle cx="122" cy="44" r="56" fill="url(#nv-glow)"/>
+  <g stroke="#50E498" stroke-width="1.4" opacity="0.55" fill="none">
+    <path d="M0,20 L78,20 L92,14 M244,20 L166,20 L152,14"/>
+    <path d="M0,37 L78,37 L92,31 M244,37 L166,37 L152,31"/>
+    <path d="M0,54 L78,54 L92,48 M244,54 L166,54 L152,48"/>
+  </g>
+  <rect x="20" y="0" width="14" height="72" fill="#E3D9C3" opacity="0.34"/>
+  <rect x="52" y="0" width="14" height="72" fill="#E3D9C3" opacity="0.34"/>
+  <rect x="178" y="0" width="14" height="72" fill="#E3D9C3" opacity="0.34"/>
+  <rect x="210" y="0" width="14" height="72" fill="#E3D9C3" opacity="0.34"/>
+  <rect x="92" y="14" width="60" height="54" rx="5" fill="#0F4732" stroke="#6AF0A8" stroke-width="1.8"/>
+  <rect x="100" y="22" width="44" height="38" rx="3" fill="#1B7951" stroke="#A6FAD0" stroke-width="1"/>
+  <g stroke="#E5BE66" stroke-width="1.6">
+    <line x1="104" y1="9" x2="104" y2="14"/><line x1="113" y1="9" x2="113" y2="14"/><line x1="122" y1="9" x2="122" y2="14"/><line x1="131" y1="9" x2="131" y2="14"/><line x1="140" y1="9" x2="140" y2="14"/>
+    <line x1="87" y1="24" x2="92" y2="24"/><line x1="87" y1="33" x2="92" y2="33"/><line x1="87" y1="42" x2="92" y2="42"/><line x1="87" y1="51" x2="92" y2="51"/>
+    <line x1="152" y1="24" x2="157" y2="24"/><line x1="152" y1="33" x2="157" y2="33"/><line x1="152" y1="42" x2="157" y2="42"/><line x1="152" y1="51" x2="157" y2="51"/>
+  </g>
+  <circle cx="122" cy="40" r="8" fill="#15171D" stroke="#EADFC8" stroke-width="1.1"/>
+  <polygon points="99,78 109,50 135,50 145,78" fill="#12141A"/>
+  <polygon points="117,50 122,63 127,50" fill="#3B404C"/>
+  <rect x="0" y="74" width="244" height="26" fill="#522616"/>
+  <rect x="0" y="74" width="244" height="4" fill="#944E2D"/>
+  <line x1="102" y1="74" x2="111" y2="57" stroke="#DFC994" stroke-width="1.7"/>
+  <circle cx="111" cy="56" r="2.6" fill="#20222A" stroke="#DFC994" stroke-width="0.9"/>
+  <line x1="142" y1="74" x2="133" y2="57" stroke="#DFC994" stroke-width="1.7"/>
+  <circle cx="133" cy="56" r="2.6" fill="#20222A" stroke="#DFC994" stroke-width="0.9"/>
+</svg>"""
+
+
+def svg_nepal() -> str:
+    return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="np-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#17254D"/><stop offset="100%" stop-color="#758CB5"/>
+    </linearGradient>
+    <radialGradient id="np-lamp" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFE68E" stop-opacity="0.9"/><stop offset="100%" stop-color="#FFE68E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="244" height="100" fill="url(#np-sky)"/>
+  <polygon points="0,66 36,24 56,36 86,14 116,58" fill="#4C638B"/>
+  <polygon points="74,62 126,9 162,36 194,60" fill="#536B96"/>
+  <polygon points="148,64 198,17 220,32 244,23 244,66" fill="#465D84"/>
+  <polygon points="36,24 22,40 38,36 52,35" fill="#F2F5FA"/>
+  <polygon points="86,14 69,36 88,31 102,36" fill="#F4F6FB"/>
+  <polygon points="126,9 104,35 129,29 147,33" fill="#F7F8FC"/>
+  <polygon points="198,17 177,38 200,32 217,36" fill="#F2F5FA"/>
+  <polygon points="0,52 96,70 0,88" fill="#2A3634"/>
+  <polygon points="244,48 148,70 244,88" fill="#232E2D"/>
+  <polygon points="88,65 156,65 198,100 46,100" fill="#7D634F"/>
+  <path d="M16,38 Q122,58 228,38" stroke="#1E2028" stroke-width="1.2" fill="none"/>
+  <g>
+    <rect x="28" y="40" width="12" height="10" fill="#2562BA" transform="rotate(6 28 40)"/>
+    <rect x="49" y="43" width="12" height="10" fill="#F2EFE6" transform="rotate(4 49 43)"/>
+    <rect x="70" y="45" width="12" height="10" fill="#CD2F2F" transform="rotate(2 70 45)"/>
+    <rect x="91" y="47" width="12" height="10" fill="#288B4D"/>
+    <rect x="112" y="48" width="12" height="10" fill="#EEBA2E"/>
+    <rect x="133" y="47" width="12" height="10" fill="#2562BA"/>
+    <rect x="154" y="45" width="12" height="10" fill="#F2EFE6" transform="rotate(-2 154 45)"/>
+    <rect x="175" y="43" width="12" height="10" fill="#CD2F2F" transform="rotate(-4 175 43)"/>
+    <rect x="196" y="40" width="12" height="10" fill="#288B4D" transform="rotate(-6 196 40)"/>
+  </g>
+  <rect x="0" y="72" width="244" height="28" fill="#13151C"/>
+  <g>
+    <circle cx="40" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="36,82 44,82 42,85 38,85" fill="#DBA94F"/><path d="M40,73 Q42,79 40,81 Q38,79 40,73 Z" fill="#FFF09A"/>
+    <circle cx="67" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="63,82 71,82 69,85 65,85" fill="#DBA94F"/><path d="M67,73 Q69,79 67,81 Q65,79 67,73 Z" fill="#FFF09A"/>
+    <circle cx="94" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="90,82 98,82 96,85 92,85" fill="#DBA94F"/><path d="M94,73 Q96,79 94,81 Q92,79 94,73 Z" fill="#FFF09A"/>
+    <circle cx="122" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="118,82 126,82 124,85 120,85" fill="#DBA94F"/><path d="M122,73 Q124,79 122,81 Q120,79 122,73 Z" fill="#FFF09A"/>
+    <circle cx="150" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="146,82 154,82 152,85 148,85" fill="#DBA94F"/><path d="M150,73 Q152,79 150,81 Q148,79 150,73 Z" fill="#FFF09A"/>
+    <circle cx="177" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="173,82 181,82 179,85 175,85" fill="#DBA94F"/><path d="M177,73 Q179,79 177,81 Q175,79 177,73 Z" fill="#FFF09A"/>
+    <circle cx="204" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="200,82 208,82 206,85 202,85" fill="#DBA94F"/><path d="M204,73 Q206,79 204,81 Q202,79 204,73 Z" fill="#FFF09A"/>
+  </g>
+</svg>"""
+
+
+def svg_riyadh() -> str:
+    return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ry-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1836"/><stop offset="100%" stop-color="#583B5C"/>
+    </linearGradient>
+    <radialGradient id="ry-boom" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF0A8"/><stop offset="45%" stop-color="#F66B32" stop-opacity="0.82"/><stop offset="100%" stop-color="#F66B32" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="244" height="100" fill="url(#ry-sky)"/>
+  <rect x="0" y="68" width="244" height="32" fill="#2E243C"/>
+  <!-- City towers -->
+  <g fill="#1A1E34">
+    <rect x="18" y="54" width="22" height="46"/><rect x="52" y="45" width="24" height="55"/>
+    <rect x="156" y="41" width="26" height="59"/><rect x="190" y="50" width="24" height="50"/><rect x="219" y="57" width="18" height="43"/>
+  </g>
+  <g stroke="#9BB6E6" stroke-width="1.1" opacity="0.45">
+    <line x1="22" y1="60" x2="36" y2="60"/><line x1="22" y1="67" x2="36" y2="67"/><line x1="56" y1="52" x2="72" y2="52"/><line x1="56" y1="59" x2="72" y2="59"/><line x1="56" y1="66" x2="72" y2="66"/>
+    <line x1="160" y1="48" x2="178" y2="48"/><line x1="160" y1="56" x2="178" y2="56"/><line x1="194" y1="57" x2="210" y2="57"/><line x1="194" y1="65" x2="210" y2="65"/>
+  </g>
+  <!-- Smoke & fire on hit tower -->
+  <circle cx="176" cy="43" r="14" fill="#9A9CA8" opacity="0.45"/>
+  <circle cx="185" cy="36" r="12" fill="#8C8E9B" opacity="0.5"/>
+  <circle cx="169" cy="47" r="6" fill="#F88432"/>
+  <!-- Iconic Kingdom Centre tower -->
+  <polygon points="90,100 96,14 120,14 126,100" fill="#35466A"/>
+  <polygon points="90,100 96,14 108,14 105,100" fill="#4C6392" opacity="0.55"/>
+  <path d="M99,18 Q108,52 117,18 Z" fill="#181F3D"/>
+  <rect x="97" y="16" width="22" height="3.2" fill="#DCE6FA"/>
+  <!-- Intercept trajectory & explosion -->
+  <path d="M32,82 Q108,-6 172,34" stroke="#FFE288" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M32,82 Q108,-6 172,34" stroke="#FFFFFF" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <circle cx="172" cy="34" r="22" fill="url(#ry-boom)"/>
+  <circle cx="172" cy="34" r="6" fill="#FFF6C0"/>
+</svg>"""
+
+
+def svg_india() -> str:
+    return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="in-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D456F"/><stop offset="100%" stop-color="#E2A863"/>
+    </linearGradient>
+    <radialGradient id="in-sun" cx="50%" cy="46%" r="42%">
+      <stop offset="0%" stop-color="#FFD478" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFD478" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="244" height="100" fill="url(#in-sky)"/>
+  <circle cx="122" cy="46" r="68" fill="url(#in-sun)"/>
+  <rect x="0" y="54" width="244" height="8" fill="#EF8B3B" opacity="0.65"/>
+  <rect x="0" y="62" width="244" height="8" fill="#F7F3E8" opacity="0.65"/>
+  <rect x="0" y="70" width="244" height="30" fill="#207C46" opacity="0.72"/>
+  <ellipse cx="122" cy="40" rx="58" ry="20" fill="#AD7A57"/>
+  <rect x="34" y="42" width="176" height="44" fill="#DCAC7D"/>
+  <rect x="29" y="37" width="186" height="7" fill="#BF7E56"/>
+  <g fill="#F4DFC0">
+    <rect x="44" y="46" width="6" height="36"/><rect x="63" y="46" width="6" height="36"/><rect x="82" y="46" width="6" height="36"/>
+    <rect x="101" y="46" width="6" height="36"/><rect x="120" y="46" width="6" height="36"/><rect x="139" y="46" width="6" height="36"/>
+    <rect x="158" y="46" width="6" height="36"/><rect x="177" y="46" width="6" height="36"/><rect x="196" y="46" width="6" height="36"/>
+  </g>
+  <!-- Semicircular chamber arcs -->
+  <path d="M84,84 A38,38 0 0,1 160,84" stroke="#FFE08B" stroke-width="3" fill="none"/>
+  <path d="M94,84 A28,28 0 0,1 150,84" stroke="#FFC75A" stroke-width="3" fill="none"/>
+  <path d="M104,84 A18,18 0 0,1 140,84" stroke="#B81D24" stroke-width="3" fill="none"/>
+  <rect x="0" y="84" width="244" height="16" fill="#1C1614"/>
+</svg>"""
+
+
+def svg_france_haiti() -> str:
+    return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="fh-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A2B4F"/><stop offset="100%" stop-color="#94746D"/>
+    </linearGradient>
+    <radialGradient id="fh-glow" cx="74%" cy="46%" r="36%">
+      <stop offset="0%" stop-color="#F2C86E" stop-opacity="0.58"/><stop offset="100%" stop-color="#F2C86E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="244" height="100" fill="url(#fh-sky)"/>
+  <circle cx="180" cy="46" r="56" fill="url(#fh-glow)"/>
+  <polygon points="16,33 68,16 120,33" fill="#DDD2BF"/>
+  <rect x="20" y="33" width="96" height="44" fill="#C9BDAA"/>
+  <g fill="#EEE6D6">
+    <rect x="30" y="36" width="6" height="38"/><rect x="47" y="36" width="6" height="38"/><rect x="65" y="36" width="6" height="38"/>
+    <rect x="83" y="36" width="6" height="38"/><rect x="101" y="36" width="6" height="38"/>
+  </g>
+  <rect x="0" y="74" width="244" height="26" fill="#142947"/>
+  <!-- Golden scales of justice & 1825 scroll -->
+  <line x1="180" y1="18" x2="180" y2="68" stroke="#E4BE66" stroke-width="2.5"/>
+  <line x1="149" y1="29" x2="211" y2="29" stroke="#E4BE66" stroke-width="2.3"/>
+  <path d="M151,29 L142,50 M151,29 L160,50" stroke="#E4BE66" stroke-width="1.3"/>
+  <path d="M139,50 A12,9 0 0,0 163,50 Z" fill="#DDA94C"/>
+  <path d="M209,29 L200,50 M209,29 L218,50" stroke="#E4BE66" stroke-width="1.3"/>
+  <path d="M197,50 A12,9 0 0,0 221,50 Z" fill="#DDA94C"/>
+  <rect x="132" y="65" width="94" height="16" rx="4" fill="#F2E4C2" stroke="#5A3B1E" stroke-width="1.3"/>
+  <path d="M142,71 L216,71 M142,75 L198,75" stroke="#8C6D46" stroke-width="1.2"/>
+</svg>"""
+
+
+def svg_korea() -> str:
+    return """<svg viewBox="0 0 206 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="kr-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#142646"/><stop offset="100%" stop-color="#56708F"/>
+    </linearGradient>
+    <radialGradient id="kr-glow" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#E7C269" stop-opacity="0.45"/><stop offset="100%" stop-color="#E7C269" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="206" height="100" fill="url(#kr-sky)"/>
+  <circle cx="103" cy="46" r="56" fill="url(#kr-glow)"/>
+  <polygon points="48,22 103,8 158,22" fill="#C4C2B9"/>
+  <circle cx="103" cy="15" r="4.5" fill="#DFB65A"/>
+  <rect x="24" y="25" width="158" height="50" fill="#CECCC4"/>
+  <rect x="20" y="21" width="166" height="5" fill="#A6A69E"/>
+  <g fill="#EBE6DA">
+    <rect x="34" y="27" width="6" height="46"/><rect x="58" y="27" width="6" height="46"/><rect x="82" y="27" width="6" height="46"/>
+    <rect x="118" y="27" width="6" height="46"/><rect x="142" y="27" width="6" height="46"/><rect x="166" y="27" width="6" height="46"/>
+  </g>
+  <g fill="#F4D794" opacity="0.65">
+    <rect x="44" y="34" width="6" height="24"/><rect x="68" y="34" width="6" height="24"/><rect x="132" y="34" width="6" height="24"/><rect x="156" y="34" width="6" height="24"/>
+  </g>
+  <rect x="0" y="73" width="206" height="27" fill="#221712"/>
+  <ellipse cx="103" cy="76" rx="22" ry="5" fill="#92552B"/>
+  <line x1="108" y1="54" x2="146" y2="71" stroke="#A66232" stroke-width="5.5" stroke-linecap="round"/>
+  <rect x="87" y="45" width="32" height="15" rx="3" fill="#8A4B24"/>
+  <rect x="97" y="45" width="12" height="15" fill="#DFB65A"/>
+</svg>"""
+
+
+def svg_hormuz_gaza() -> str:
+    return """<svg viewBox="0 0 206 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="hg-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#121C38"/><stop offset="100%" stop-color="#76433A"/>
+    </linearGradient>
+    <radialGradient id="hg-fire" cx="50%" cy="52%" r="42%">
+      <stop offset="0%" stop-color="#FFCA5E"/><stop offset="45%" stop-color="#F26022" stop-opacity="0.85"/><stop offset="100%" stop-color="#F26022" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="206" height="100" fill="url(#hg-sky)"/>
+  <circle cx="104" cy="54" r="48" fill="url(#hg-fire)"/>
+  <path d="M0,58 Q74,47 146,53 L206,49 L206,62 L0,62 Z" fill="#9A7A59"/>
+  <rect x="28" y="40" width="8" height="18" fill="#2A3446"/>
+  <circle cx="32" cy="40" r="4" fill="#85D2F8"/>
+  <rect x="0" y="60" width="206" height="40" fill="#10253E"/>
+  <path d="M0,76 Q46,72 92,76 T184,76 T206,76 L206,100 L0,100 Z" fill="#0B1B30"/>
+  <!-- Burning oil tanker -->
+  <polygon points="56,72 162,72 172,62 62,62" fill="#1C202C"/>
+  <rect x="136" y="50" width="18" height="12" fill="#DFDBD0"/>
+  <circle cx="102" cy="48" r="12" fill="#282832" opacity="0.85"/>
+  <circle cx="91" cy="39" r="14" fill="#2E2E3A" opacity="0.72"/>
+  <circle cx="79" cy="30" r="16" fill="#353542" opacity="0.55"/>
+  <ellipse cx="107" cy="57" rx="12" ry="9" fill="#EF5822"/>
+  <ellipse cx="107" cy="59" rx="6.5" ry="5" fill="#FFD660"/>
+</svg>"""
+
+
+def svg_economy_apac() -> str:
+    return """<svg viewBox="0 0 206 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ec-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#142E56"/><stop offset="100%" stop-color="#E09457"/>
+    </linearGradient>
+    <radialGradient id="ec-sun" cx="68%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#FFE08B" stop-opacity="0.7"/><stop offset="100%" stop-color="#FFE08B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="206" height="100" fill="url(#ec-sky)"/>
+  <circle cx="140" cy="46" r="56" fill="url(#ec-sun)"/>
+  <g fill="#1F3458">
+    <rect x="12" y="34" width="17" height="36"/><rect x="33" y="25" width="19" height="45"/>
+    <rect x="56" y="38" width="16" height="32"/><rect x="76" y="30" width="16" height="40"/>
+  </g>
+  <g stroke="#F8D88A" stroke-width="1.2" opacity="0.58">
+    <line x1="15" y1="41" x2="26" y2="41"/><line x1="15" y1="48" x2="26" y2="48"/>
+    <line x1="36" y1="33" x2="49" y2="33"/><line x1="36" y1="41" x2="49" y2="41"/><line x1="36" y1="49" x2="49" y2="49"/>
+    <line x1="79" y1="38" x2="89" y2="38"/><line x1="79" y1="46" x2="89" y2="46"/>
+  </g>
+  <rect x="0" y="66" width="206" height="34" fill="#102746"/>
+  <!-- Sydney Opera House sails -->
+  <polygon points="104,68 198,68 190,74 112,74" fill="#463E39"/>
+  <path d="M108,68 Q126,28 142,68 Z" fill="#F6F2EA"/>
+  <path d="M128,68 Q150,20 167,68 Z" fill="#FAF6EE"/>
+  <path d="M153,68 Q172,32 184,68 Z" fill="#F2EDE4"/>
+  <path d="M172,68 Q186,44 194,68 Z" fill="#E8E2D7"/>
+  <!-- Golden growth trajectory -->
+  <polyline points="16,58 48,49 82,53 118,34 152,27 188,16" fill="none" stroke="#FFD660" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#FFF5C4">
+    <circle cx="16" cy="58" r="2.7"/><circle cx="48" cy="49" r="2.7"/><circle cx="82" cy="53" r="2.7"/>
+    <circle cx="118" cy="34" r="2.7"/><circle cx="152" cy="27" r="2.7"/><circle cx="188" cy="16" r="3.2"/>
+  </g>
+  <g stroke="#FFD88C" stroke-width="1" opacity="0.45">
+    <line x1="126" y1="79" x2="174" y2="79"/><line x1="132" y1="84" x2="168" y2="84"/><line x1="138" y1="89" x2="162" y2="89"/>
+  </g>
+</svg>"""
+
+
+def svg_world_map() -> str:
+    # Wide 362x168 world map with pins 1..13 across all 6 continents
+    def xy(lon: float, lat: float) -> tuple[float, float]:
+        return ((lon + 180.0) / 360.0 * 362.0, (86.0 - lat) / 146.0 * 144.0)
+
+    def poly_pts(coords: list[tuple[float, float]]) -> str:
+        return " ".join(f"{xy(lon, lat)[0]:.1f},{xy(lon, lat)[1]:.1f}" for lon, lat in coords)
 
     continents = [
         [(-168, 66), (-142, 70), (-110, 72), (-82, 68), (-64, 60), (-54, 48), (-66, 44), (-76, 35), (-81, 25), (-87, 21), (-83, 10), (-78, 8), (-85, 11), (-92, 15), (-105, 20), (-112, 29), (-118, 33), (-125, 48), (-138, 59), (-160, 56)],
@@ -660,266 +485,444 @@ def render_world_map(w: int, h: int) -> Image.Image:
         [(114, -22), (130, -12), (142, -11), (153, -26), (150, -37), (138, -36), (128, -32), (115, -34)],
         [(172, -35), (178, -38), (169, -46), (166, -45)],
     ]
-
-    coast_layer = Image.new("RGBA", (W3, H3), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(coast_layer, "RGBA")
-    for poly in continents:
-        pts = [lonlat_to_xy(lon, lat, W3, H3) for lon, lat in poly]
-        cd.polygon(pts, fill=(84, 154, 208, 95))
-    coast_layer = coast_layer.filter(ImageFilter.GaussianBlur(radius=16))
-    im.alpha_composite(coast_layer)
-    d = ImageDraw.Draw(im, "RGBA")
-
-    land_fill = (240, 228, 200)
-    land_edge = (18, 28, 44)
-    for poly in continents:
-        pts = [lonlat_to_xy(lon, lat, W3, H3) for lon, lat in poly]
-        d.polygon(pts, fill=land_fill, outline=land_edge, width=3)
-
-    # Equatorial Pacific El Niño heat band (#2)
-    ex_l, ey_l = lonlat_to_xy(-165, 0, W3, H3)
-    ex_r, ey_r = lonlat_to_xy(-95, 0, W3, H3)
-    d.rounded_rectangle((ex_l, ey_l - 13, ex_r, ey_r + 13), radius=10, fill=(228, 74, 42, 165), outline=(255, 214, 134, 220), width=2)
-
-    # Bonus verified 3 Dec markers: Denmark nuclear, Gaza/Hormuz, Doha U-17, Sudan Darfur
-    for b_lon, b_lat in [(10.0, 56.0), (44.0, 29.0), (51.5, 25.3), (25.0, 12.0)]:
-        bx_m, by_m = lonlat_to_xy(b_lon, b_lat, W3, H3)
-        d.polygon([(bx_m, by_m - 12), (bx_m + 12, by_m), (bx_m, by_m + 12), (bx_m - 12, by_m)], fill=(242, 204, 98), outline=(20, 24, 32), width=2)
-
-    pin_font = load_font("segoeuib.ttf", 28)
-    pins = [
-        (1, 30.5, 50.4, (0, 0), CRIMSON),
-        (2, -135.0, 0.0, (0, 0), AMBER_TAG),
-        (3, -17.0, 18.1, (-8, 0), NAVY_TAG),
-        (4, 116.4, 39.9, (0, 0), CRIMSON),
-        (5, -66.9, 10.5, (-8, 0), TEAL_TAG),
-        (6, -77.0, 38.9, (0, 0), EMERALD_TAG),
-        (7, 46.7, 24.7, (-4, 8), CRIMSON),
-        (8, 85.3, 27.7, (0, 0), AMBER_TAG),
-        (9, 146.0, -28.0, (0, -8), EMERALD_TAG),
-    ]
-    for num, lon, lat, (ox, oy), col in pins:
-        px, py = lonlat_to_xy(lon, lat, W3, H3)
-        px += ox
-        py += oy
-        r = 28
-        d.ellipse((px - r - 5, py - r - 5, px + r + 5, py + r + 5), fill=(255, 255, 255))
-        d.ellipse((px - r, py - r, px + r, py + r), fill=col, outline=(20, 24, 32), width=2)
-        s = str(num)
-        tb = d.textbbox((0, 0), s, font=pin_font)
-        tw, th = tb[2] - tb[0], tb[3] - tb[1]
-        d.text((px - tw // 2 - tb[0], py - th // 2 - tb[1] - 1), s, font=pin_font, fill=(255, 255, 255))
-
-    return im.convert("RGB").resize((w, h), Image.Resampling.LANCZOS)
-
-
-# ---------------------------------------------------------------------------
-# Front Page Composition (V6 — 300px-Proof Zero-Ticker 3-Column Broadsheet)
-# ---------------------------------------------------------------------------
-
-def paste_full_bleed_card(
-    canvas: Image.Image,
-    d: ImageDraw.ImageDraw,
-    x: int,
-    y: int,
-    cw: int,
-    ch: int,
-    art_img: Image.Image,
-    scrim: Image.Image,
-    pill_txt: str,
-    pill_col: tuple[int, int, int],
-    head: str,
-    deck: str,
-    f_pill: ImageFont.FreeTypeFont,
-    f_head: ImageFont.FreeTypeFont,
-    f_deck: ImageFont.FreeTypeFont,
-) -> None:
-    panel = art_img.convert("RGBA")
-    panel.alpha_composite(scrim, (0, ch - scrim.height))
-    canvas.paste(panel.convert("RGB"), (x, y))
-    d.rectangle((x, y, x + cw - 1, y + ch - 1), outline=INK_DARK, width=1)
-    draw_pill(d, x + 9, y + 8, pill_txt, pill_col, f_pill, pad_x=8, pad_y=3)
-
-    tx = x + 10
-    max_tw = cw - 20
-    hb = d.textbbox((0, 0), head, font=f_head)
-    db = d.textbbox((0, 0), deck, font=f_deck)
-    if (hb[2] - hb[0]) > max_tw:
-        raise ValueError(f"Card headline overflow: {head!r} ({hb[2] - hb[0]} > {max_tw})")
-    if (db[2] - db[0]) > max_tw:
-        raise ValueError(f"Card deck overflow: {deck!r} ({db[2] - db[0]} > {max_tw})")
-
-    draw_text_shadow(d, (tx - hb[0], y + ch - 52 - hb[1]), head, font=f_head, fill=(255, 255, 255))
-    draw_text_shadow(d, (tx - db[0], y + ch - 24 - db[1]), deck, font=f_deck, fill=(244, 240, 230))
-
-
-def build(smooth_heroes: bool = False) -> None:
-    canvas = Image.new("RGB", (W, H), BG_IVORY)
-    d = ImageDraw.Draw(canvas)
-
-    # Zero-fine-print font ramp (>= 14px everywhere!)
-    f_mast = load_font("georgiab.ttf", 44)
-    f_stamp = load_font("segoeuib.ttf", 14)
-    f_date = load_font("segoeuib.ttf", 26)
-    f_date_sub = load_font("segoeuib.ttf", 14)
-
-    f_pill = load_font("segoeuib.ttf", 14)
-    f_hero_h = load_font("arialbd.ttf", 24)
-    f_hero_s = load_font("segoeuib.ttf", 16)
-    f_callout = load_font("segoeuib.ttf", 18)
-
-    f_card_h = load_font("arialbd.ttf", 20)
-    f_card_s = load_font("segoeuib.ttf", 15)
-    f_map_foot = load_font("segoeuib.ttf", 14)
-
-    # 1. BAND 1: MASTHEAD (y: 0..92)
-    d.rectangle((0, 0, W, 54), fill=NAVY_MAST)
-    d.line([(0, 2), (W, 2)], fill=GOLD_ACCENT, width=2)
-    d.line([(0, 52), (W, 52)], fill=GOLD_ACCENT, width=1)
-
-    title = "WORLD NEWS"
-    tb = d.textbbox((0, 0), title, font=f_mast)
-    tw, th = tb[2] - tb[0], tb[3] - tb[1]
-    d.text(((W - tw) // 2 - tb[0], (54 - th) // 2 - tb[1] - 1), title, font=f_mast, fill=(255, 255, 255))
-
-    d.text((14, 18), "6 CONTINENTS · ALL MAJOR BEATS", font=f_stamp, fill=GOLD_ACCENT)
-    r_stamp = "13 VERIFIED STORIES · 3 DEC"
-    rb = d.textbbox((0, 0), r_stamp, font=f_stamp)
-    d.text((W - 14 - (rb[2] - rb[0]), 18), r_stamp, font=f_stamp, fill=GOLD_ACCENT)
-
-    d.rectangle((0, 54, W, 92), fill=CRIMSON)
-    date_txt = "THURSDAY, 3 DECEMBER 2026"
-    db = d.textbbox((0, 0), date_txt, font=f_date)
-    dw, dh = db[2] - db[0], db[3] - db[1]
-    d.text(((W - dw) // 2 - db[0], 54 + (38 - dh) // 2 - db[1] - 1), date_txt, font=f_date, fill=(255, 255, 255))
-    d.text((14, 64), "00:00–23:59 UTC", font=f_date_sub, fill=(255, 255, 255))
-    ed_r = "WORLD EDITION"
-    erb = d.textbbox((0, 0), ed_r, font=f_date_sub)
-    d.text((W - 14 - (erb[2] - erb[0]), 64), ed_r, font=f_date_sub, fill=(255, 255, 255))
-
-    # 2. BAND 2: TWIN AI HERO SCENES (#1-#2) (y: 100..366, h=266)
-    hero_specs = [
-        {
-            "x": 10,
-            "img": WORK_PANELS / "p1_kyiv.jpg",
-            "focus_y": 0.45,
-            "pill": ("1 · EUROPE · WAR", CRIMSON),
-            "head": "Kyiv Mall Hit in Wave of Strikes",
-            "sub": "4 dead, 26 hurt at Oasis mall; 3-day toll 33+ (UN/AP)",
-            "callout": None,
-        },
-        {
-            "x": 516,
-            "img": WORK_PANELS / "p2_climate.jpg",
-            "focus_y": 0.44,
-            "pill": ("2 · GLOBAL · CLIMATE", AMBER_TAG),
-            "head": "Nov. First Month Past +2°C",
-            "sub": "Prelim. Copernicus +2.05°C; WMO warns El Niño",
-            "callout": "+2.05°C",
-        },
-    ]
-
-    hw, hh, hy = 498, 266, 100
-    hero_scrim = draw_vertical_gradient(hw, int(hh * 0.44), (10, 14, 22, 0), (10, 14, 22, 246))
-
-    for hs in hero_specs:
-        src_im = Image.open(hs["img"]).convert("RGB")
-        if smooth_heroes:
-            src_im = src_im.filter(ImageFilter.MedianFilter(size=3))
-        panel = cover_crop(src_im, hw, hh, focus_y=hs["focus_y"]).convert("RGBA")
-        panel.alpha_composite(hero_scrim, (0, hh - hero_scrim.height))
-        canvas.paste(panel.convert("RGB"), (hs["x"], hy))
-        d.rectangle((hs["x"], hy, hs["x"] + hw - 1, hy + hh - 1), outline=INK_DARK, width=2)
-        draw_pill(d, hs["x"] + 10, hy + 9, hs["pill"][0], hs["pill"][1], f_pill)
-
-        if hs["callout"]:
-            cb = d.textbbox((0, 0), hs["callout"], font=f_callout)
-            cw_t, ch_t = cb[2] - cb[0], cb[3] - cb[1]
-            cx, cy = hs["x"] + hw - cw_t - 138, hy + 102
-            d.rounded_rectangle((cx - 8, cy - 4, cx + cw_t + 9, cy + ch_t + 7), radius=4, fill=(255, 255, 255), outline=CRIMSON, width=2)
-            d.line([(cx + cw_t + 9, cy + ch_t // 2 + 1), (cx + cw_t + 28, cy + ch_t // 2 + 1)], fill=(255, 255, 255), width=2)
-            d.text((cx - cb[0], cy - cb[1]), hs["callout"], font=f_callout, fill=CRIMSON)
-
-        tx = hs["x"] + 12
-        hb = d.textbbox((0, 0), hs["head"], font=f_hero_h)
-        sb = d.textbbox((0, 0), hs["sub"], font=f_hero_s)
-        draw_text_shadow(d, (tx - hb[0], hy + hh - 58 - hb[1]), hs["head"], font=f_hero_h, fill=(255, 255, 255))
-        draw_text_shadow(d, (tx - sb[0], hy + hh - 26 - sb[1]), hs["sub"], font=f_hero_s, fill=(244, 240, 230))
-
-    # 3. BAND 3: 3 LARGE PAINTERLY SCENES (#3-#5) (y: 374..582, h=208, w=328)
-    cw3 = 328
-    xs3 = [10, 348, 686]
-    scrim_208 = draw_vertical_gradient(cw3, int(208 * 0.46), (10, 14, 22, 0), (10, 14, 22, 248))
-    band3_cards = [
-        (render_mauritania_full, ("3 · AFRICA · MIGRATION", NAVY_TAG), "220+ Dead Off Mauritania", "Senegal–Spain boat capsizes (IOM)"),
-        (render_beijing_full, ("4 · EAST ASIA · DIPLOMACY", CRIMSON), "Kim Wraps Beijing Summit", "Dec 1–3 talks with Xi Jinping (AP)"),
-        (render_venezuela_full, ("5 · AMERICAS · POLITICS", TEAL_TAG), "González Back in Caracas", "Exile ends amid crowds (Al Jazeera)"),
-    ]
-    for idx, (fn, (ptxt, pcol), head, deck) in enumerate(band3_cards):
-        art = fn(cw3, 208)
-        paste_full_bleed_card(canvas, d, xs3[idx], 374, cw3, 208, art, scrim_208, ptxt, pcol, head, deck, f_pill, f_card_h, f_card_s)
-
-    # 4. BAND 4: 3 LARGE PAINTERLY SCENES (#6-#8) (y: 590..798, h=208, w=328)
-    band4_cards = [
-        (render_nvidia_full, ("6 · U.S. · TECH & TRADE", EMERALD_TAG), "Nvidia CEO Faces Senate", "3-hr China AI chip hearing (AP)"),
-        (render_riyadh_full, ("7 · MIDEAST · SECURITY", CRIMSON), "Houthi Strikes Hit Saudi", "Riyadh hit; 4 Syrian dead (Ind.)"),
-        (render_nepal_full, ("8 · SOUTH ASIA · DISASTER", AMBER_TAG), "Nepal Rules 3,915 Dead", "Dec 3 glacier-flood ruling (CNN)"),
-    ]
-    for idx, (fn, (ptxt, pcol), head, deck) in enumerate(band4_cards):
-        art = fn(cw3, 208)
-        paste_full_bleed_card(canvas, d, xs3[idx], 590, cw3, 208, art, scrim_208, ptxt, pcol, head, deck, f_pill, f_card_h, f_card_s)
-
-    # 5. BAND 5: WIDE 6-CONTINENT MAP (x=10, w=666, h=210) + SCENE #9 (x=686, w=328, h=210) (y: 806..1016)
-    mx, my, mw, mh = 10, 806, 666, 210
-    map_img = render_world_map(mw - 2, mh - 2)
-    canvas.paste(map_img, (mx + 1, my + 1))
-    d.rectangle((mx, my, mx + mw - 1, my + mh - 1), outline=INK_DARK, width=1)
-    draw_pill(d, mx + 9, my + 8, "WORLD DISPATCH MAP · 3 DEC 2026", NAVY_MAST, f_pill, pad_x=8, pad_y=3)
-
-    d.rectangle((mx + 1, my + mh - 28, mx + mw - 2, my + mh - 2), fill=NAVY_MAST)
-    d.line([(mx + 1, my + mh - 28), (mx + mw - 2, my + mh - 28)], fill=GOLD_ACCENT, width=1)
-    m_foot = "ALSO 3 DEC: GAZA TROOP PLAN · HORMUZ TANKER · DENMARK NUCLEAR · U-17 WORLD CUP"
-    mfb = d.textbbox((0, 0), m_foot, font=f_map_foot)
-    if (mfb[2] - mfb[0]) > (mw - 16):
-        raise ValueError(f"Map ribbon overflow: {mfb[2] - mfb[0]} > {mw - 16}")
-    d.text((mx + (mw - (mfb[2] - mfb[0])) // 2 - mfb[0], my + mh - 23 - mfb[1]), m_foot, font=f_map_foot, fill=GOLD_LIGHT)
-
-    scrim_210 = draw_vertical_gradient(cw3, int(210 * 0.46), (10, 14, 22, 0), (10, 14, 22, 248))
-    art9 = render_economy_apac_full(cw3, 210)
-    paste_full_bleed_card(
-        canvas, d, 686, 806, cw3, 210, art9, scrim_210,
-        "9 · ECONOMY & OCEANIA", EMERALD_TAG,
-        "IMF 3.1% & APAC AI Hub", "3,000+ billionaires (UBS); Aus. AI",
-        f_pill, f_card_h, f_card_s,
+    land_svg = "\n    ".join(
+        f'<polygon points="{poly_pts(c)}" fill="#EFE4C8" stroke="#182436" stroke-width="0.9"/>'
+        for c in continents
     )
 
-    # Zero paper grain over text! Encode lossless PNG first.
-    OUT_PNG.parent.mkdir(parents=True, exist_ok=True)
-    canvas.save(OUT_PNG, format="PNG", optimize=True, compress_level=9)
-    png_bytes = OUT_PNG.stat().st_size
+    ex1, ey1 = xy(-165, 0)
+    ex2, ey2 = xy(-95, 0)
 
-    chosen_img = canvas
+    pins = [
+        (1, 30.5, 50.4, 3, -4, "#B81D24"),
+        (2, -135.0, 0.0, 0, 0, "#C46014"),
+        (3, 114.0, 39.5, 0, 0, "#B81D24"),
+        (4, -17.0, 18.1, -3, 0, "#183A6A"),
+        (5, -66.9, 10.5, -2, 2, "#106A6A"),
+        (6, -77.0, 38.9, -2, -2, "#127046"),
+        (7, 87.5, 29.5, 5, -4, "#C46014"),
+        (8, 47.0, 21.0, 3, 5, "#B81D24"),
+        (9, 75.5, 19.5, -4, 5, "#C46014"),
+        (10, 3.5, 47.0, -3, -2, "#183A6A"),
+        (11, 130.0, 35.0, 6, 4, "#106A6A"),
+        (12, 35.0, 32.0, -2, -2, "#B81D24"),
+        (13, 146.0, -28.0, 0, -2, "#127046"),
+    ]
+    pins_svg = []
+    for num, lon, lat, ox, oy, col in pins:
+        px, py = xy(lon, lat)
+        px += ox
+        py += oy
+        pins_svg.append(
+            f'<g><circle cx="{px:.1f}" cy="{py:.1f}" r="6.8" fill="#FFFFFF" stroke="#0E1520" stroke-width="0.6"/>'
+            f'<circle cx="{px:.1f}" cy="{py:.1f}" r="5.6" fill="{col}"/>'
+            f'<text x="{px:.1f}" y="{py + 2.4:.1f}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="800" fill="#FFFFFF">{num}</text></g>'
+        )
+
+    px_f, py_f = xy(3.5, 47.0)
+    hx_h, hy_h = xy(-72.3, 18.5)
+    grid_lines = "".join(f'<line x1="{xy(lon,0)[0]:.1f}" y1="0" x2="{xy(lon,0)[0]:.1f}" y2="144" stroke="#2D537B" stroke-width="0.6" opacity="0.55"/>' for lon in range(-150, 180, 30))
+    grid_lines += "".join(f'<line x1="0" y1="{xy(0,lat)[1]:.1f}" x2="362" y2="{xy(0,lat)[1]:.1f}" stroke="#2D537B" stroke-width="{1.0 if lat==0 else 0.6}" opacity="0.65"/>' for lat in [-30, 0, 30])
+
+    return f"""<svg viewBox="0 0 362 144" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wm-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#15375B"/><stop offset="100%" stop-color="#0D223B"/>
+    </linearGradient>
+    <filter id="wm-halo" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#5AA8E8" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="362" height="144" fill="url(#wm-bg)"/>
+  {grid_lines}
+  <g filter="url(#wm-halo)">{land_svg}</g>
+  <rect x="{ex1:.1f}" y="{ey1 - 3.5:.1f}" width="{ex2 - ex1:.1f}" height="7" rx="3.5" fill="#E34C2A" fill-opacity="0.72" stroke="#FFD68A" stroke-width="0.7"/>
+  <path d="M{px_f:.1f},{py_f:.1f} Q{(px_f+hx_h)/2+4:.1f},{(py_f+hy_h)/2+8:.1f} {hx_h:.1f},{hy_h:.1f}" stroke="#ECC772" stroke-width="1.1" fill="none" stroke-dasharray="2.5,2"/>
+  <circle cx="{hx_h:.1f}" cy="{hy_h:.1f}" r="2.8" fill="#ECC772"/>
+  {''.join(pins_svg)}
+</svg>"""
+
+
+def build_html(median_heroes: bool = False) -> str:
+    hero1_uri = img_to_data_uri(WORK_PANELS / "p1_kyiv.jpg", median_trim=median_heroes)
+    hero2_uri = img_to_data_uri(WORK_PANELS / "p2_climate.jpg", median_trim=median_heroes)
+
+    band3 = [
+        ("3 · EAST ASIA", "#B81D24", svg_beijing(), "Kim Wraps Beijing Talks", "Dec 1–3 Xi Jinping summit ends (AP)"),
+        ("4 · AFRICA", "#183A6A", svg_mauritania(), "220+ Dead Off Mauritania", "Senegal–Canary boat capsizes (IOM)"),
+        ("5 · AMERICAS", "#106A6A", svg_venezuela(), "González Back in Caracas", "Opposition ends exile (Al Jazeera)"),
+        ("6 · U.S. TECH", "#127046", svg_nvidia(), "Nvidia CEO Faces Senate", "3-hr China AI chip hearing (AP)"),
+    ]
+    band4 = [
+        ("7 · SOUTH ASIA", "#C46014", svg_nepal(), "Nepal Rules 3,915 Dead", "Dec 3 Aug. flood ruling (CNN)"),
+        ("8 · MIDEAST", "#B81D24", svg_riyadh(), "Houthi Strikes Hit Saudi", "Riyadh hit; 4 Syrian dead (Ind.)"),
+        ("9 · INDIA", "#C46014", svg_india(), "India 850-Seat Quota Bill", "Adds 33% women's quota (Hindu)"),
+        ("10 · FRANCE–HAITI", "#183A6A", svg_france_haiti(), "France 134–0 Haiti Vote", "1825 debt study panel (Assembly)"),
+    ]
+    band5 = [
+        ("11 · S. KOREA", "#106A6A", svg_korea(), "Kim Keon Hee 5-Yr Term", "Supreme Court upholds (AP)"),
+        ("12 · GAZA & GULF", "#B81D24", svg_hormuz_gaza(), "Gaza Force & Hormuz", "500 troops (PBS); tanker burns"),
+        ("13 · ECONOMY & APAC", "#127046", svg_economy_apac(), "IMF 3.1% & APAC AI", "3,000+ billionaires (UBS); Aus"),
+    ]
+
+    def render_cards(items: list[tuple[str, str, str, str, str]], svg_h: int) -> str:
+        out = []
+        for pill, col, svg, head, deck in items:
+            out.append(
+                f"""<div class="card">
+                  <div class="card-art" style="height:{svg_h}px">
+                    {svg}
+                    <span class="pill" style="background:{col}">{pill}</span>
+                  </div>
+                  <div class="card-copy">
+                    <div class="card-h">{head}</div>
+                    <div class="card-d">{deck}</div>
+                  </div>
+                </div>"""
+            )
+        return "\n".join(out)
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{
+    width: 1024px; height: 1024px; overflow: hidden;
+    background: #FAF6EE; color: #0E121A;
+    font-family: "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }}
+  .page {{
+    width: 1024px; height: 1024px;
+    padding: 0;
+    display: flex; flex-direction: column;
+    background: #FAF6EE;
+  }}
+  /* Band 1: Masthead (h=78) */
+  .mast-top {{
+    height: 48px; background: #0F1A2B;
+    border-top: 2px solid #D8B162; border-bottom: 1px solid #D8B162;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px;
+  }}
+  .mast-side {{
+    color: #E5C57B; font-size: 11.2px; font-weight: 800;
+    letter-spacing: 0.3px; line-height: 1.25; width: 290px; white-space: nowrap;
+  }}
+  .mast-side.right {{ text-align: right; }}
+  .mast-title {{
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 37px; font-weight: 900; color: #FFFFFF;
+    letter-spacing: 2px; line-height: 1;
+  }}
+  .mast-date {{
+    height: 30px; background: #B51D24;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; color: #FFFFFF;
+  }}
+  .mast-date-sub {{ font-size: 12px; font-weight: 800; letter-spacing: 0.5px; width: 200px; }}
+  .mast-date-sub.right {{ text-align: right; }}
+  .mast-date-main {{ font-size: 20.5px; font-weight: 900; letter-spacing: 0.9px; }}
+
+  /* Shared section wrappers */
+  .band {{ padding: 6px 10px 0 10px; }}
+  .pill {{
+    position: absolute; top: 6px; left: 6px;
+    padding: 2px 6px; border-radius: 3px;
+    font-size: 10.5px; font-weight: 800; color: #FFFFFF;
+    letter-spacing: 0.3px; box-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  }}
+
+  /* Band 2: Heroes (h=228 -> 222 content + 6 top pad) */
+  .heroes {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; height: 222px; }}
+  .hero-card {{
+    background: #FFFDF8; border: 1px solid #C5BA9F;
+    display: flex; flex-direction: column; overflow: hidden;
+  }}
+  .hero-art {{ position: relative; height: 158px; overflow: hidden; border-bottom: 1px solid #D5CCB6; }}
+  .hero-art img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
+  .hero-art.p1 img {{ object-position: 50% 45%; }}
+  .hero-art.p2 img {{ object-position: 50% 44%; }}
+  .callout {{
+    position: absolute; top: 43px; right: 94px;
+    background: #FFFFFF; color: #B51D24; border: 2px solid #B51D24;
+    border-radius: 4px; padding: 1px 6px;
+    font-size: 14.5px; font-weight: 900;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+  }}
+  .callout::after {{
+    content: ""; position: absolute; right: -22px; top: 50%;
+    width: 20px; height: 2px; background: #FFFFFF; transform: translateY(-50%);
+  }}
+  .hero-copy {{
+    height: 62px; padding: 6px 10px 4px 10px;
+    display: flex; flex-direction: column; justify-content: center;
+    background: #FFFDF8;
+  }}
+  .hero-h {{
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 19.5px; font-weight: 900; color: #0D1117;
+    line-height: 1.12; white-space: nowrap; overflow: hidden;
+  }}
+  .hero-d {{
+    font-size: 12.8px; font-weight: 700; color: #26303E;
+    margin-top: 3px; white-space: nowrap; overflow: hidden;
+  }}
+
+  /* Bands 3 & 4: 4-col broadsheet cards (h=168 -> 162 + 6 pad) */
+  .grid4 {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; height: 162px; }}
+  .card {{
+    background: #FFFDF8; border: 1px solid #CEC4AC;
+    display: flex; flex-direction: column; overflow: hidden;
+  }}
+  .card-art {{ position: relative; width: 100%; overflow: hidden; border-bottom: 1px solid #DCD4C0; }}
+  .card-art svg {{ width: 100%; height: 100%; display: block; }}
+  .card-copy {{
+    flex: 1; padding: 5px 8px 4px 8px;
+    display: flex; flex-direction: column; justify-content: center;
+    background: #FFFDF8;
+  }}
+  .card-h {{
+    font-family: Arial, "Segoe UI", sans-serif;
+    font-size: 15px; font-weight: 900; color: #0D1117;
+    line-height: 1.15; white-space: nowrap; overflow: hidden;
+  }}
+  .card-d {{
+    font-size: 12px; font-weight: 700; color: #283240;
+    margin-top: 3px; line-height: 1.15; white-space: nowrap; overflow: hidden;
+  }}
+
+  /* Band 5: 3 cards + wide map (h=168 -> 162 + 6 pad) */
+  .grid-b5 {{ display: grid; grid-template-columns: 214px 214px 214px 1fr; gap: 8px; height: 162px; }}
+  .grid-b5 .card-h {{ font-size: 13.8px; letter-spacing: -0.1px; }}
+  .grid-b5 .card-d {{ font-size: 11.5px; }}
+  .map-card {{
+    background: #0D223B; border: 1px solid #0E1724;
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }}
+  .map-wrap {{ flex: 1; position: relative; overflow: hidden; }}
+  .map-wrap svg {{ width: 100%; height: 100%; display: block; }}
+  .map-foot {{
+    height: 18px; background: #0F1A2B; border-top: 1px solid #D8B162;
+    color: #F0CA74; font-size: 9.8px; font-weight: 800; letter-spacing: 0.4px;
+    display: flex; align-items: center; justify-content: center;
+  }}
+
+  /* Band 6A: UTC Day Timeline (h=34 -> 28 + 6 pad) */
+  .timeline {{
+    height: 28px; background: #101F35; border: 1px solid #0E1724;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; color: #FFFFFF; font-size: 11.4px; font-weight: 800;
+  }}
+  .tl-lbl {{ color: #ECC772; letter-spacing: 0.4px; }}
+  .tl-item {{ display: flex; align-items: center; gap: 5px; white-space: nowrap; }}
+  .tl-dot {{ width: 7px; height: 7px; border-radius: 50%; background: #ECC772; display: inline-block; }}
+  .tl-t {{ color: #ECC772; }}
+
+  /* Band 6B: Bright Ivory World Wire (h=186 -> exact fit to 1024px) */
+  .wire-wrap {{
+    margin: 6px 10px 8px 10px; flex: 1;
+    background: #FFFDF8; border: 1px solid #BEB399; border-top: 2.5px solid #0F1A2B;
+    display: flex; flex-direction: column; overflow: hidden;
+  }}
+  .wire-hdr {{
+    height: 22px; background: #ECE4D2; border-bottom: 1px solid #D1C7B0;
+    padding: 0 10px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.4px; font-weight: 900; color: #0F1A2B; letter-spacing: 0.4px;
+  }}
+  .wire-cols {{
+    flex: 1; display: grid; grid-template-columns: repeat(3, 1fr);
+    padding: 5px 0;
+  }}
+  .wire-col {{
+    padding: 0 10px;
+    display: flex; flex-direction: column; justify-content: space-around;
+  }}
+  .wire-col + .wire-col {{ border-left: 1px solid #D6CDB8; }}
+  .w-row {{ font-size: 11.8px; line-height: 1.24; color: #121720; font-weight: 600; }}
+  .w-tag {{ font-weight: 900; margin-right: 3px; }}
+  .c-red {{ color: #9E141B; }}
+  .c-blue {{ color: #133B70; }}
+  .c-green {{ color: #0F5E3A; }}
+  .c-amber {{ color: #9E4909; }}
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- BAND 1: MASTHEAD -->
+  <div class="mast-top">
+    <div class="mast-side">6 CONTINENTS · ALL MAJOR BEATS<br>WAR · CLIMATE · DIPLOMACY · TECH</div>
+    <div class="mast-title">WORLD NEWS</div>
+    <div class="mast-side right">32 SOURCED STORIES · 13 SCENES<br>24H TIMELINE &amp; WORLD MAP</div>
+  </div>
+  <div class="mast-date">
+    <div class="mast-date-sub">00:00–23:59 UTC</div>
+    <div class="mast-date-main">THURSDAY, 3 DECEMBER 2026</div>
+    <div class="mast-date-sub right">WORLD EDITION</div>
+  </div>
+
+  <!-- BAND 2: TWIN HERO STORIES -->
+  <div class="band">
+    <div class="heroes">
+      <div class="hero-card">
+        <div class="hero-art p1">
+          <img src="{hero1_uri}" alt="Kyiv strikes">
+          <span class="pill" style="background:#B81D24">1 · EUROPE · WAR</span>
+        </div>
+        <div class="hero-copy">
+          <div class="hero-h">Kyiv Oasis Mall Hit in Daytime Strikes</div>
+          <div class="hero-d">4 dead, 26 wounded at mall; 3-day Ukraine toll 33+ (UN HRMMU / AP)</div>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="hero-art p2">
+          <img src="{hero2_uri}" alt="Copernicus climate anomaly">
+          <span class="pill" style="background:#C46014">2 · GLOBAL · CLIMATE</span>
+          <span class="callout">+2.05°C</span>
+        </div>
+        <div class="hero-copy">
+          <div class="hero-h">Nov. 2026 Hits +2.05°C Anomaly</div>
+          <div class="hero-d">Prelim. Copernicus ERA5 +2.05°C; WMO warns strong El Niño persists</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BAND 3: CARDS #3-#6 -->
+  <div class="band">
+    <div class="grid4">
+      {render_cards(band3, 102)}
+    </div>
+  </div>
+
+  <!-- BAND 4: CARDS #7-#10 -->
+  <div class="band">
+    <div class="grid4">
+      {render_cards(band4, 102)}
+    </div>
+  </div>
+
+  <!-- BAND 5: CARDS #11-#13 + WIDE DISPATCH MAP -->
+  <div class="band">
+    <div class="grid-b5">
+      {render_cards(band5, 102)}
+      <div class="map-card">
+        <div class="map-wrap">
+          {svg_world_map()}
+          <span class="pill" style="background:#0F1A2B">WORLD DISPATCH MAP · 3 DEC 2026</span>
+        </div>
+        <div class="map-foot">PINS 1–13 KEYED TO SCENES · ALL 6 CONTINENTS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BAND 6A: 24-HOUR UTC DAY TIMELINE -->
+  <div class="band">
+    <div class="timeline">
+      <span class="tl-lbl">3 DEC UTC TIMELINE:</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">02:00</span> Beijing talks end</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">08:00</span> Kyiv mall hit</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">12:00</span> Paris 134–0 Haiti</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">16:00</span> US Nvidia hearing</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">21:00</span> Caracas return</span>
+    </div>
+  </div>
+
+  <!-- BAND 6B: BRIGHT IVORY 3-COLUMN WORLD WIRE (19 MORE VERIFIED STORIES) -->
+  <div class="wire-wrap">
+    <div class="wire-hdr">
+      <span>AROUND THE WORLD · 19 MORE VERIFIED 3 DECEMBER 2026 DISPATCHES</span>
+      <span>32 SOURCED STORIES TOTAL</span>
+    </div>
+    <div class="wire-cols">
+      <div class="wire-col">
+        <div class="w-row"><span class="w-tag c-blue">EUROPE:</span>Denmark nuclear pact with France · Norway ousts Nobel chair (CNN)</div>
+        <div class="w-row"><span class="w-tag c-blue">UK / EU:</span>BBC Mideast review · €112B weather cost (ECB) · EU fusion lead</div>
+        <div class="w-row"><span class="w-tag c-red">MIDEAST:</span>6 West Bank outposts razed; Pope Leo decries arson · Beirut protests</div>
+      </div>
+      <div class="wire-col">
+        <div class="w-row"><span class="w-tag c-green">U.S.:</span>Trump signs bipartisan BAAJA energy permitting act (AP)</div>
+        <div class="w-row"><span class="w-tag c-green">TRADE:</span>U.S.–Canada near interim deal · 8th U.S.–EU China Dialogue</div>
+        <div class="w-row"><span class="w-tag c-amber">CLIMATE:</span>UN's Stiell urges COP reset · IPCC 65th agrees 2027 AR7 budget</div>
+      </div>
+      <div class="wire-col">
+        <div class="w-row"><span class="w-tag c-blue">AFRICA:</span>Sudan drone hits CARE Darfur hub · S. Africa chairs IDEA 2027</div>
+        <div class="w-row"><span class="w-tag c-amber">ASIA-PAC:</span>Australia AU$1,500 onshore fee · China visa-free through 2028</div>
+        <div class="w-row"><span class="w-tag c-red">WORLD:</span>Sylhet mall fire (1 dead, 15 hurt) · FIFA U-17: Brazil–Morocco</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+"""
+
+
+def find_browser() -> str:
+    for p in CHROME_PATHS:
+        if p.exists():
+            return str(p)
+    raise FileNotFoundError("No Chrome or Edge executable found for headless rendering")
+
+
+def render_with_chrome(html_path: Path, raw_2x: Path, browser: str) -> None:
+    cmd = [
+        browser,
+        "--headless=new",
+        "--disable-gpu",
+        "--no-sandbox",
+        "--hide-scrollbars",
+        "--force-device-scale-factor=2",
+        "--window-size=1024,1120",
+        f"--screenshot={raw_2x}",
+        html_path.resolve().as_uri(),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    if res.returncode != 0 or not raw_2x.exists():
+        raise RuntimeError(f"Headless browser failed ({res.returncode}): {res.stderr}")
+
+
+def build(median_heroes: bool = False) -> None:
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    OUT_PNG.parent.mkdir(parents=True, exist_ok=True)
+    browser = find_browser()
+
+    html = build_html(median_heroes=median_heroes)
+    HTML_PATH.write_text(html, encoding="utf-8")
+    if RAW_2X_PATH.exists():
+        RAW_2X_PATH.unlink()
+
+    render_with_chrome(HTML_PATH, RAW_2X_PATH, browser)
+    raw = Image.open(RAW_2X_PATH).convert("RGB")
+    rw, rh = raw.size
+    if rw < 2048 or rh < 2048:
+        raise RuntimeError(f"Unexpected 2x screenshot size {rw}x{rh}; expected >= 2048x2048")
+    cropped = raw.crop((0, 0, 2048, 2048))
+    final_img = cropped.resize((1024, 1024), Image.Resampling.LANCZOS)
+
+    final_img.save(OUT_PNG, format="PNG", optimize=True, compress_level=9)
+    png_bytes = OUT_PNG.stat().st_size
     if png_bytes <= 1_048_576:
         if OUT_JPG.exists():
             OUT_JPG.unlink()
-        print(f"Saved lossless PNG {OUT_PNG} ({png_bytes} bytes, {W}x{H})")
+        print(f"Saved lossless PNG {OUT_PNG} ({png_bytes} bytes, 1024x1024)")
     else:
-        print(f"Lossless PNG exceeded 1 MiB ({png_bytes} bytes); retrying with hero MedianFilter(3)...")
-        if not smooth_heroes:
-            build(smooth_heroes=True)
+        print(f"PNG exceeded 1 MiB ({png_bytes} bytes); trying median_heroes=True...")
+        if not median_heroes:
+            build(median_heroes=True)
             return
-        print(f"Still exceeded 1 MiB ({png_bytes} bytes); falling back to high-quality JPEG q=96...")
         OUT_PNG.unlink()
-        chosen_img.save(OUT_JPG, format="JPEG", quality=96, optimize=True, progressive=False, subsampling=0)
+        final_img.save(OUT_JPG, format="JPEG", quality=95, optimize=True, progressive=False, subsampling=0)
         jpg_bytes = OUT_JPG.stat().st_size
         assert jpg_bytes <= 1_048_576, f"JPEG exceeds 1 MiB: {jpg_bytes}"
-        print(f"Saved JPEG {OUT_JPG} ({jpg_bytes} bytes, {W}x{H})")
+        print(f"Saved JPEG {OUT_JPG} ({jpg_bytes} bytes, 1024x1024)")
 
-    OUT_PREVIEW.parent.mkdir(parents=True, exist_ok=True)
-    preview = chosen_img.resize((300, 300), Image.Resampling.LANCZOS)
+    preview = final_img.resize((300, 300), Image.Resampling.LANCZOS)
     preview.save(OUT_PREVIEW, format="PNG")
     print(f"Saved preview {OUT_PREVIEW} ({OUT_PREVIEW.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
-    build(smooth_heroes=False)
+    build(median_heroes=False)
