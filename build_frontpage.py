@@ -1,8 +1,10 @@
-"""Build the V7 1024x1024 bright archival Sunday broadsheet world news front page for Thursday, 3 December 2026.
+"""Build the V9 1024x1024 museum-grade archival world news front page for Thursday, 3 December 2026.
 
-Renders crisp HTML/CSS typography + bespoke smooth-Bezier inline SVG editorial illustrations
-alongside the two verified AI gouache hero panels at 2x (2048x2048) via headless Google Chrome,
-then downsamples cleanly with Lanczos to a 1024x1024 lossless RGB PNG (<= 1,048,576 bytes).
+V9 elevates all 11 bespoke inline SVG editorial illustrations (#3-#13) and the 6-continent
+World Dispatch Map with rich layered gradients, atmospheric haze, architectural shell/column
+detail, reflections, glowing bokeh, and zero-overlap map routing — paired with V8's proven
+300px-proof jet-black-on-ivory typography, 24h UTC timeline, and 191px 2-column World Wire,
+rendered at 2x (2048x2048) via headless Chrome and downsampled to 1024x1024 lossless PNG.
 """
 
 import base64
@@ -14,17 +16,17 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent
 WORK_DIR = ROOT.parent / "work"
 WORK_PANELS = WORK_DIR / "panels"
-HTML_PATH = WORK_DIR / "frontpage_v8.html"
-RAW_2X_PATH = WORK_DIR / "raw_v8_2x.png"
+HTML_PATH = WORK_DIR / "frontpage_v9.html"
+RAW_2X_PATH = WORK_DIR / "raw_v9_2x.png"
 OUT_PNG = ROOT / "assets" / "entry.png"
 OUT_JPG = ROOT / "assets" / "entry.jpg"
-OUT_PREVIEW = WORK_DIR / "preview_300px_v8.png"
+OUT_PREVIEW = WORK_DIR / "preview_300px_v9.png"
 
 CHROME_PATHS = [
     Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
     Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
-    Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
     Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+    Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
 ]
 
 
@@ -39,61 +41,75 @@ def img_to_data_uri(path: Path, median_trim: bool = False) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 11 Bespoke Smooth-Bezier Inline SVG Editorial Scenes (#3 - #13)
-# Unified warm editorial gouache palette, rich multi-stop gradients, 0% text obstruction
+# 11 Museum-Grade Layered Smooth-Bezier Inline SVG Editorial Scenes (#3 - #13)
 # ---------------------------------------------------------------------------
 
 def svg_beijing() -> str:
     return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="bj-bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#4A1118"/><stop offset="55%" stop-color="#8A1C22"/><stop offset="100%" stop-color="#5B1218"/>
+      <stop offset="0%" stop-color="#3E0C12"/><stop offset="55%" stop-color="#891A21"/><stop offset="100%" stop-color="#510E14"/>
     </linearGradient>
-    <radialGradient id="bj-glow" cx="50%" cy="44%" r="48%">
-      <stop offset="0%" stop-color="#FFD97D" stop-opacity="0.72"/><stop offset="100%" stop-color="#FFD97D" stop-opacity="0"/>
+    <radialGradient id="bj-glow" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#FFE08A" stop-opacity="0.78"/><stop offset="100%" stop-color="#FFE08A" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="bj-col" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#D44D3D"/><stop offset="45%" stop-color="#9B1D22"/><stop offset="100%" stop-color="#4D0A0E"/>
+      <stop offset="0%" stop-color="#DD5542"/><stop offset="45%" stop-color="#9B1D22"/><stop offset="100%" stop-color="#4A090D"/>
     </linearGradient>
     <linearGradient id="bj-shaft" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0%" stop-color="#FFE6A3" stop-opacity="0.28"/><stop offset="100%" stop-color="#FFE6A3" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#FFE7A8" stop-opacity="0.30"/><stop offset="100%" stop-color="#FFE7A8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bj-carpet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C6222B"/><stop offset="100%" stop-color="#740F15"/>
     </linearGradient>
   </defs>
   <rect width="244" height="100" fill="url(#bj-bg)"/>
-  <rect x="64" y="20" width="116" height="68" fill="#6F1016"/>
-  <path d="M74,20 C76,50 74,70 76,88 M90,20 C88,50 90,70 88,88 M106,20 C108,50 106,70 108,88 M136,20 C134,50 136,70 134,88 M152,20 C154,50 152,70 154,88 M168,20 C166,50 168,70 166,88" stroke="#4D0A0E" stroke-width="3" fill="none" opacity="0.55"/>
-  <polygon points="56,18 100,18 134,88 74,88" fill="url(#bj-shaft)"/>
-  <polygon points="188,18 144,18 110,88 170,88" fill="url(#bj-shaft)"/>
-  <rect x="0" y="0" width="244" height="15" fill="#520E15"/>
-  <rect x="0" y="14" width="244" height="4" fill="#DFAF52"/>
+  <rect x="64" y="20" width="116" height="68" fill="#6A0F15"/>
+  <path d="M74,20 C76,50 74,70 76,88 M90,20 C88,50 90,70 88,88 M106,20 C108,50 106,70 108,88 M136,20 C134,50 136,70 134,88 M152,20 C154,50 152,70 154,88 M168,20 C166,50 168,70 166,88" stroke="#45080C" stroke-width="3" fill="none" opacity="0.58"/>
+  <polygon points="56,18 102,18 136,88 74,88" fill="url(#bj-shaft)"/>
+  <polygon points="188,18 142,18 108,88 170,88" fill="url(#bj-shaft)"/>
+  <!-- Ornate ceiling rafters & gold frieze -->
+  <rect x="0" y="0" width="244" height="14" fill="#460B11"/>
+  <g stroke="#B8873B" stroke-width="1.2" opacity="0.72">
+    <line x1="22" y1="2" x2="22" y2="13"/><line x1="48" y1="2" x2="48" y2="13"/><line x1="74" y1="2" x2="74" y2="13"/>
+    <line x1="100" y1="2" x2="100" y2="13"/><line x1="144" y1="2" x2="144" y2="13"/><line x1="170" y1="2" x2="170" y2="13"/>
+    <line x1="196" y1="2" x2="196" y2="13"/><line x1="222" y1="2" x2="222" y2="13"/>
+  </g>
+  <rect x="0" y="14" width="244" height="4" fill="#E3B354"/>
   <rect x="0" y="18" width="244" height="2" fill="#2A090D"/>
-  <rect x="12" y="20" width="15" height="80" fill="url(#bj-col)"/>
-  <rect x="40" y="20" width="14" height="80" fill="url(#bj-col)"/>
-  <rect x="190" y="20" width="14" height="80" fill="url(#bj-col)"/>
-  <rect x="217" y="20" width="15" height="80" fill="url(#bj-col)"/>
-  <circle cx="122" cy="40" r="34" fill="url(#bj-glow)"/>
-  <circle cx="122" cy="36" r="11" fill="#E3B353"/>
-  <circle cx="122" cy="36" r="7.5" fill="#9E1920" stroke="#F6D582" stroke-width="1.2"/>
-  <line x1="80" y1="23" x2="80" y2="85" stroke="#DFB459" stroke-width="1.8"/>
-  <path d="M80,26 Q98,32 95,46 Q89,60 80,62 Z" fill="#C92028"/>
-  <line x1="164" y1="23" x2="164" y2="85" stroke="#DFB459" stroke-width="1.8"/>
-  <path d="M164,26 Q146,32 149,46 Q155,60 164,62 Z" fill="#C92028"/>
-  <circle cx="33" cy="37" r="14" fill="url(#bj-glow)"/>
+  <!-- Shaded crimson columns with brass bases -->
+  <rect x="12" y="20" width="15" height="68" fill="url(#bj-col)"/><rect x="10" y="85" width="19" height="4" rx="1" fill="#D4A449"/>
+  <rect x="40" y="20" width="14" height="68" fill="url(#bj-col)"/><rect x="38" y="85" width="18" height="4" rx="1" fill="#D4A449"/>
+  <rect x="190" y="20" width="14" height="68" fill="url(#bj-col)"/><rect x="188" y="85" width="18" height="4" rx="1" fill="#D4A449"/>
+  <rect x="217" y="20" width="15" height="68" fill="url(#bj-col)"/><rect x="215" y="85" width="19" height="4" rx="1" fill="#D4A449"/>
+  <!-- Golden emblem with inner star highlight -->
+  <circle cx="122" cy="39" r="35" fill="url(#bj-glow)"/>
+  <circle cx="122" cy="36" r="11.5" fill="#E6B655"/>
+  <circle cx="122" cy="36" r="8" fill="#9B1820" stroke="#F8D987" stroke-width="1.2"/>
+  <polygon points="122,30 123.7,34.4 128.4,34.6 124.7,37.5 126,42 122,39.4 118,42 119.3,37.5 115.6,34.6 120.3,34.4" fill="#F9DB8B"/>
+  <!-- Ceremonial flags -->
+  <line x1="80" y1="22" x2="80" y2="86" stroke="#DFB459" stroke-width="1.8"/>
+  <path d="M80,25 Q99,31 96,46 Q89,60 80,62 Z" fill="#CC212A"/>
+  <line x1="164" y1="22" x2="164" y2="86" stroke="#DFB459" stroke-width="1.8"/>
+  <path d="M164,25 Q145,31 148,46 Q155,60 164,62 Z" fill="#CC212A"/>
+  <!-- Warm glowing palace lanterns -->
+  <circle cx="33" cy="37" r="15" fill="url(#bj-glow)"/>
   <line x1="33" y1="20" x2="33" y2="30" stroke="#DFB459" stroke-width="1.3"/>
-  <ellipse cx="33" cy="37" rx="5.5" ry="7.5" fill="#EE532F"/>
-  <ellipse cx="33" cy="37" rx="2.8" ry="4" fill="#FFE082"/>
-  <circle cx="211" cy="37" r="14" fill="url(#bj-glow)"/>
+  <ellipse cx="33" cy="37" rx="5.5" ry="7.8" fill="#EF5530"/>
+  <ellipse cx="33" cy="37" rx="2.8" ry="4.2" fill="#FFE48A"/>
+  <circle cx="211" cy="37" r="15" fill="url(#bj-glow)"/>
   <line x1="211" y1="20" x2="211" y2="30" stroke="#DFB459" stroke-width="1.3"/>
-  <ellipse cx="211" cy="37" rx="5.5" ry="7.5" fill="#EE532F"/>
-  <ellipse cx="211" cy="37" rx="2.8" ry="4" fill="#FFE082"/>
-  <polygon points="48,88 196,88 214,100 30,100" fill="#B21820"/>
-  <polygon points="62,88 182,88 194,100 50,100" fill="#8C1319"/>
-  <!-- Leaders meeting -->
-  <circle cx="102" cy="54" r="5.5" fill="#181A22" stroke="#F0C775" stroke-width="0.9"/>
-  <path d="M92,88 L95,62 Q102,59 109,62 L112,88 Z" fill="#181A22"/>
-  <circle cx="142" cy="54" r="5.5" fill="#181A22" stroke="#F0C775" stroke-width="0.9"/>
-  <path d="M132,88 L135,62 Q142,59 149,62 L152,88 Z" fill="#181A22"/>
-  <path d="M107,67 L122,71 L137,67" stroke="#181A22" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <ellipse cx="211" cy="37" rx="5.5" ry="7.8" fill="#EF5530"/>
+  <ellipse cx="211" cy="37" rx="2.8" ry="4.2" fill="#FFE48A"/>
+  <!-- Dais carpet & rim-lit summit silhouettes -->
+  <polygon points="42,88 202,88 220,100 24,100" fill="url(#bj-carpet)"/>
+  <line x1="52" y1="88" x2="192" y2="88" stroke="#F0C775" stroke-width="1" opacity="0.6"/>
+  <circle cx="101" cy="53" r="5.6" fill="#171921" stroke="#F3CB7A" stroke-width="1"/>
+  <path d="M91,88 L94,61 Q101,58 108,61 L111,88 Z" fill="#171921"/>
+  <circle cx="143" cy="53" r="5.6" fill="#171921" stroke="#F3CB7A" stroke-width="1"/>
+  <path d="M133,88 L136,61 Q143,58 150,61 L153,88 Z" fill="#171921"/>
+  <path d="M107,66 L122,70 L137,66" stroke="#171921" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <ellipse cx="122" cy="70" rx="3.2" ry="2.2" fill="#F0C775" opacity="0.45"/>
 </svg>"""
 
 
@@ -101,36 +117,45 @@ def svg_mauritania() -> str:
     return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="mr-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#223F73"/><stop offset="55%" stop-color="#99776D"/><stop offset="100%" stop-color="#E7934F"/>
+      <stop offset="0%" stop-color="#1E396B"/><stop offset="52%" stop-color="#9A7269"/><stop offset="100%" stop-color="#EB944F"/>
     </linearGradient>
-    <radialGradient id="mr-sun" cx="38%" cy="40%" r="36%">
-      <stop offset="0%" stop-color="#FFF0AC"/><stop offset="45%" stop-color="#FFD174" stop-opacity="0.65"/><stop offset="100%" stop-color="#FFD174" stop-opacity="0"/>
+    <radialGradient id="mr-sun" cx="38%" cy="40%" r="38%">
+      <stop offset="0%" stop-color="#FFF2B4"/><stop offset="42%" stop-color="#FFD072" stop-opacity="0.7"/><stop offset="100%" stop-color="#FFD072" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="mr-beam" x1="0" y1="0" x2="1" y2="0.4">
-      <stop offset="0%" stop-color="#FFF5BA" stop-opacity="0.72"/><stop offset="100%" stop-color="#FFF5BA" stop-opacity="0.06"/>
+      <stop offset="0%" stop-color="#FFF6BE" stop-opacity="0.78"/><stop offset="100%" stop-color="#FFF6BE" stop-opacity="0.06"/>
     </linearGradient>
   </defs>
   <rect width="244" height="100" fill="url(#mr-sky)"/>
+  <!-- Layered dusk cloud strata -->
+  <path d="M12,18 Q55,10 98,17 Q130,22 162,15 L154,23 Q96,26 12,18 Z" fill="#F6C89E" opacity="0.34"/>
+  <path d="M120,28 Q166,20 220,27 Q234,29 244,25 L244,33 Q176,35 120,28 Z" fill="#F4BA8A" opacity="0.32"/>
   <circle cx="92" cy="40" r="46" fill="url(#mr-sun)"/>
-  <path d="M130,52 Q178,34 244,44 L244,58 L122,58 Z" fill="#E3BC84"/>
-  <path d="M178,38 Q210,44 244,44 L244,56 L160,56 Z" fill="#B88B57" opacity="0.72"/>
-  <!-- Patrol ship + searchlight -->
-  <polygon points="18,52 54,52 58,45 24,45" fill="#192538"/>
-  <rect x="30" y="37" width="15" height="8" rx="1" fill="#F2F4F8"/>
-  <polygon points="45,41 196,64 114,78" fill="url(#mr-beam)"/>
-  <circle cx="44" cy="41" r="2.6" fill="#FFF8CE"/>
-  <!-- Ocean swells -->
+  <!-- Saharan dunes -->
+  <path d="M128,52 Q178,32 244,43 L244,58 L120,58 Z" fill="#E4BF87"/>
+  <path d="M178,37 Q210,43 244,43 L244,56 L160,56 Z" fill="#B68955" opacity="0.72"/>
+  <!-- Patrol ship + mast + radar + searchlight -->
+  <polygon points="16,52 55,52 59,44 23,44" fill="#172336"/>
+  <rect x="29" y="36" width="16" height="8" rx="1" fill="#F3F5F9"/>
+  <line x1="36" y1="29" x2="36" y2="36" stroke="#D8DFEA" stroke-width="1.3"/>
+  <polygon points="45,40 198,64 112,79" fill="url(#mr-beam)"/>
+  <circle cx="44" cy="40" r="2.7" fill="#FFF9D2"/>
+  <!-- Atlantic swells with shimmering golden sun reflection -->
   <path d="M0,53 Q40,48 80,53 T160,53 T244,53 L244,100 L0,100 Z" fill="#214E78"/>
-  <path d="M0,53 Q40,48 80,53 T160,53 T244,53" stroke="#CDE6FA" stroke-width="1.4" fill="none"/>
-  <path d="M0,66 Q42,61 84,66 T168,66 T244,66 L244,100 L0,100 Z" fill="#183D62"/>
-  <path d="M0,66 Q42,61 84,66 T168,66 T244,66" stroke="#C6E2F9" stroke-width="1.3" fill="none"/>
-  <!-- Capsized ochre pirogue -->
-  <path d="M108,71 Q136,52 178,61 L182,73 Z" fill="#C47438"/>
-  <path d="M108,71 Q136,52 178,61" stroke="#FFEBBC" stroke-width="1.8" fill="none"/>
+  <path d="M0,53 Q40,48 80,53 T160,53 T244,53" stroke="#D3EAFC" stroke-width="1.4" fill="none"/>
+  <g stroke="#FFE09C" stroke-width="1.2" opacity="0.58">
+    <line x1="74" y1="59" x2="104" y2="59"/><line x1="80" y1="63" x2="100" y2="63"/>
+  </g>
+  <path d="M0,66 Q42,61 84,66 T168,66 T244,66 L244,100 L0,100 Z" fill="#173C61"/>
+  <path d="M0,66 Q42,61 84,66 T168,66 T244,66" stroke="#C8E3FA" stroke-width="1.3" fill="none"/>
+  <!-- Capsized ochre pirogue with plank shading & surf -->
+  <path d="M106,71 Q136,51 180,61 L184,74 Z" fill="#C67538"/>
+  <path d="M110,72 Q136,58 176,65 L180,74 Z" fill="#8C4B20" opacity="0.55"/>
+  <path d="M106,71 Q136,51 180,61" stroke="#FFEDBF" stroke-width="1.8" fill="none"/>
   <path d="M126,64 L129,72 M140,61 L143,72 M154,61 L157,72 M167,63 L169,72" stroke="#683718" stroke-width="1.4"/>
   <path d="M0,81 Q44,76 88,81 T176,81 T244,81 L244,100 L0,100 Z" fill="#102C49"/>
   <path d="M0,81 Q44,76 88,81 T176,81 T244,81" stroke="#B6D9F5" stroke-width="1.2" fill="none"/>
-  <path d="M0,92 Q46,88 92,92 T184,92 T244,92 L244,100 L0,100 Z" fill="#0A1E36"/>
+  <path d="M0,92 Q46,88 92,92 T184,92 T244,92 L244,100 L0,100 Z" fill="#091D35"/>
 </svg>"""
 
 
@@ -138,42 +163,49 @@ def svg_venezuela() -> str:
     return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="vz-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#3C87C5"/><stop offset="100%" stop-color="#DDE9E2"/>
+      <stop offset="0%" stop-color="#3782C2"/><stop offset="100%" stop-color="#DCEAE3"/>
     </linearGradient>
-    <radialGradient id="vz-sun" cx="82%" cy="22%" r="28%">
-      <stop offset="0%" stop-color="#FFF6C8"/><stop offset="100%" stop-color="#FFF6C8" stop-opacity="0"/>
+    <radialGradient id="vz-sun" cx="82%" cy="20%" r="30%">
+      <stop offset="0%" stop-color="#FFF7CE"/><stop offset="100%" stop-color="#FFF7CE" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="244" height="100" fill="url(#vz-sky)"/>
-  <circle cx="200" cy="22" r="32" fill="url(#vz-sun)"/>
-  <path d="M0,62 Q36,36 68,46 Q106,20 144,36 Q188,18 244,34 L244,74 L0,74 Z" fill="#2E5B47"/>
-  <path d="M0,68 Q56,48 110,54 Q172,38 244,50 L244,76 L0,76 Z" fill="#447A59"/>
+  <circle cx="200" cy="20" r="34" fill="url(#vz-sun)"/>
+  <path d="M22,16 Q48,8 78,15 Q102,10 124,18 L112,22 Q68,24 22,16 Z" fill="#FFFFFF" opacity="0.45"/>
+  <!-- Misty Avila ridges -->
+  <path d="M0,62 Q36,34 68,45 Q106,18 144,35 Q188,16 244,33 L244,74 L0,74 Z" fill="#2A5844"/>
+  <path d="M0,66 Q56,46 110,52 Q172,36 244,48 L244,76 L0,76 Z" fill="#437A58"/>
+  <rect x="0" y="56" width="244" height="14" fill="#E8F0EA" opacity="0.16"/>
   <!-- Aircraft & airstairs -->
-  <path d="M0,28 L66,31 Q78,33 82,39 L74,45 L0,45 Z" fill="#F4F1EA"/>
-  <rect x="0" y="36" width="75" height="3.5" fill="#1C4B8E"/>
-  <path d="M64,45 L72,45 L72,49 L80,49 L80,53 L88,53 L88,57 L96,57 L96,61 L104,61 L104,66 L64,66 Z" fill="#C9C7BD" opacity="0.9"/>
-  <line x1="65" y1="41" x2="108" y2="69" stroke="#36404D" stroke-width="1.4"/>
-  <!-- Returning leader silhouette -->
-  <circle cx="72" cy="36" r="3.4" fill="#D5AD90"/>
-  <rect x="68.5" y="40" width="7" height="12" rx="1.5" fill="#182334"/>
-  <line x1="75" y1="43" x2="82" y2="35" stroke="#182334" stroke-width="2.4" stroke-linecap="round"/>
-  <!-- Tarmac & flags -->
-  <rect x="0" y="68" width="244" height="32" fill="#282E38"/>
-  <g>
-    <line x1="126" y1="40" x2="126" y2="82" stroke="#1E2028" stroke-width="1.3"/>
-    <rect x="126" y="40" width="32" height="6.5" fill="#F3C72B"/>
-    <rect x="126" y="46.5" width="32" height="6.5" fill="#1842A0"/>
-    <rect x="126" y="53" width="32" height="6.5" fill="#CE232B"/>
-    <line x1="164" y1="33" x2="164" y2="82" stroke="#1E2028" stroke-width="1.3"/>
-    <rect x="164" y="33" width="36" height="7" fill="#F3C72B"/>
-    <rect x="164" y="40" width="36" height="7" fill="#1842A0"/>
-    <rect x="164" y="47" width="36" height="7" fill="#CE232B"/>
-    <line x1="205" y1="40" x2="205" y2="82" stroke="#1E2028" stroke-width="1.3"/>
-    <rect x="205" y="40" width="32" height="6.5" fill="#F3C72B"/>
-    <rect x="205" y="46.5" width="32" height="6.5" fill="#1842A0"/>
-    <rect x="205" y="53" width="32" height="6.5" fill="#CE232B"/>
+  <path d="M0,27 L66,30 Q78,32 82,38 L74,44 L0,44 Z" fill="#F5F2EB"/>
+  <g fill="#2C4E78" opacity="0.65">
+    <circle cx="14" cy="33" r="1.4"/><circle cx="22" cy="33.3" r="1.4"/><circle cx="30" cy="33.6" r="1.4"/><circle cx="38" cy="34" r="1.4"/><circle cx="46" cy="34.3" r="1.4"/>
   </g>
+  <rect x="0" y="36" width="75" height="3.2" fill="#1C4B8E"/>
+  <path d="M64,44 L72,44 L72,48 L80,48 L80,52 L88,52 L88,56 L96,56 L96,60 L104,60 L104,65 L64,65 Z" fill="#CCCAC0" opacity="0.92"/>
+  <line x1="65" y1="40" x2="108" y2="68" stroke="#36404D" stroke-width="1.4"/>
+  <!-- Returning leader -->
+  <circle cx="72" cy="35" r="3.4" fill="#D5AD90"/>
+  <rect x="68.5" y="39" width="7" height="12" rx="1.5" fill="#182334"/>
+  <line x1="75" y1="42" x2="82" y2="34" stroke="#182334" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Tarmac & rippling Venezuelan flags with star arc -->
+  <rect x="0" y="67" width="244" height="33" fill="#262C36"/>
+  <g>
+    <line x1="126" y1="39" x2="126" y2="82" stroke="#1E2028" stroke-width="1.3"/>
+    <rect x="126" y="39" width="32" height="6.5" fill="#F4C82B"/><rect x="126" y="45.5" width="32" height="6.5" fill="#1842A0"/><rect x="126" y="52" width="32" height="6.5" fill="#CE232B"/>
+    <path d="M137,49 Q142,46.5 147,49" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="1.2,1.3" fill="none"/>
+    <line x1="164" y1="32" x2="164" y2="82" stroke="#1E2028" stroke-width="1.3"/>
+    <rect x="164" y="32" width="36" height="7" fill="#F4C82B"/><rect x="164" y="39" width="36" height="7" fill="#1842A0"/><rect x="164" y="46" width="36" height="7" fill="#CE232B"/>
+    <path d="M176,43 Q182,40.3 188,43" stroke="#FFFFFF" stroke-width="1.1" stroke-dasharray="1.3,1.4" fill="none"/>
+    <line x1="205" y1="39" x2="205" y2="82" stroke="#1E2028" stroke-width="1.3"/>
+    <rect x="205" y="39" width="32" height="6.5" fill="#F4C82B"/><rect x="205" y="45.5" width="32" height="6.5" fill="#1842A0"/><rect x="205" y="52" width="32" height="6.5" fill="#CE232B"/>
+    <path d="M216,49 Q221,46.5 226,49" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="1.2,1.3" fill="none"/>
+  </g>
+  <!-- Cheering crowd with raised hands -->
   <path d="M98,100 L102,75 Q106,71 110,75 L112,86 L116,73 Q120,69 124,73 L127,86 L132,74 Q136,70 140,74 L144,86 L149,73 Q153,69 157,73 L161,86 L166,74 Q170,70 174,74 L179,86 L184,73 Q188,69 192,73 L196,86 L201,74 Q205,70 209,74 L214,86 L219,73 Q223,69 227,73 L233,100 Z" fill="#13161E"/>
+  <g stroke="#13161E" stroke-width="2" stroke-linecap="round">
+    <line x1="115" y1="74" x2="112" y2="66"/><line x1="138" y1="74" x2="141" y2="65"/><line x1="158" y1="73" x2="160" y2="64"/><line x1="190" y1="73" x2="188" y2="65"/>
+  </g>
 </svg>"""
 
 
@@ -181,35 +213,47 @@ def svg_nvidia() -> str:
     return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="nv-bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#111E2F"/><stop offset="100%" stop-color="#243E45"/>
+      <stop offset="0%" stop-color="#0F1B2C"/><stop offset="100%" stop-color="#223B43"/>
     </linearGradient>
-    <radialGradient id="nv-glow" cx="50%" cy="44%" r="38%">
-      <stop offset="0%" stop-color="#4AE896" stop-opacity="0.58"/><stop offset="100%" stop-color="#4AE896" stop-opacity="0"/>
+    <radialGradient id="nv-glow" cx="50%" cy="44%" r="40%">
+      <stop offset="0%" stop-color="#4EEB9B" stop-opacity="0.64"/><stop offset="100%" stop-color="#4EEB9B" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="nv-col" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#EFE7D5" stop-opacity="0.45"/><stop offset="60%" stop-color="#D4C9B1" stop-opacity="0.3"/><stop offset="100%" stop-color="#8C8474" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="nv-cone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D2FFE5" stop-opacity="0.24"/><stop offset="100%" stop-color="#D2FFE5" stop-opacity="0"/>
+    </linearGradient>
   </defs>
   <rect width="244" height="100" fill="url(#nv-bg)"/>
-  <circle cx="122" cy="44" r="56" fill="url(#nv-glow)"/>
-  <g stroke="#50E498" stroke-width="1.4" opacity="0.55" fill="none">
-    <path d="M0,20 L78,20 L92,14 M244,20 L166,20 L152,14"/>
-    <path d="M0,37 L78,37 L92,31 M244,37 L166,37 L152,31"/>
-    <path d="M0,54 L78,54 L92,48 M244,54 L166,54 L152,48"/>
+  <circle cx="122" cy="44" r="58" fill="url(#nv-glow)"/>
+  <polygon points="94,0 150,0 180,74 64,74" fill="url(#nv-cone)"/>
+  <g stroke="#54EA9E" stroke-width="1.3" opacity="0.58" fill="none">
+    <path d="M0,18 L78,18 L92,13 M244,18 L166,18 L152,13"/>
+    <path d="M0,35 L78,35 L92,30 M244,35 L166,35 L152,30"/>
+    <path d="M0,52 L78,52 L92,47 M244,52 L166,52 L152,47"/>
   </g>
-  <rect x="20" y="0" width="14" height="72" fill="#E3D9C3" opacity="0.34"/>
-  <rect x="52" y="0" width="14" height="72" fill="#E3D9C3" opacity="0.34"/>
-  <rect x="178" y="0" width="14" height="72" fill="#E3D9C3" opacity="0.34"/>
-  <rect x="210" y="0" width="14" height="72" fill="#E3D9C3" opacity="0.34"/>
-  <rect x="92" y="14" width="60" height="54" rx="5" fill="#0F4732" stroke="#6AF0A8" stroke-width="1.8"/>
-  <rect x="100" y="22" width="44" height="38" rx="3" fill="#1B7951" stroke="#A6FAD0" stroke-width="1"/>
-  <g stroke="#E5BE66" stroke-width="1.6">
-    <line x1="104" y1="9" x2="104" y2="14"/><line x1="113" y1="9" x2="113" y2="14"/><line x1="122" y1="9" x2="122" y2="14"/><line x1="131" y1="9" x2="131" y2="14"/><line x1="140" y1="9" x2="140" y2="14"/>
-    <line x1="87" y1="24" x2="92" y2="24"/><line x1="87" y1="33" x2="92" y2="33"/><line x1="87" y1="42" x2="92" y2="42"/><line x1="87" y1="51" x2="92" y2="51"/>
-    <line x1="152" y1="24" x2="157" y2="24"/><line x1="152" y1="33" x2="157" y2="33"/><line x1="152" y1="42" x2="157" y2="42"/><line x1="152" y1="51" x2="157" y2="51"/>
+  <rect x="20" y="0" width="14" height="74" fill="url(#nv-col)"/>
+  <rect x="52" y="0" width="14" height="74" fill="url(#nv-col)"/>
+  <rect x="178" y="0" width="14" height="74" fill="url(#nv-col)"/>
+  <rect x="210" y="0" width="14" height="74" fill="url(#nv-col)"/>
+  <!-- Silicon wafer die -->
+  <rect x="92" y="13" width="60" height="54" rx="5" fill="#0F4732" stroke="#6CF2AA" stroke-width="1.8"/>
+  <rect x="99" y="20" width="46" height="40" rx="3" fill="#1B7A52" stroke="#AEFCD4" stroke-width="1"/>
+  <rect x="108" y="27" width="28" height="24" rx="2" fill="#105B3D" stroke="#85F5BB" stroke-width="0.8" opacity="0.85"/>
+  <g stroke="#E6C067" stroke-width="1.6">
+    <line x1="104" y1="8" x2="104" y2="13"/><line x1="113" y1="8" x2="113" y2="13"/><line x1="122" y1="8" x2="122" y2="13"/><line x1="131" y1="8" x2="131" y2="13"/><line x1="140" y1="8" x2="140" y2="13"/>
+    <line x1="87" y1="23" x2="92" y2="23"/><line x1="87" y1="32" x2="92" y2="32"/><line x1="87" y1="41" x2="92" y2="41"/><line x1="87" y1="50" x2="92" y2="50"/>
+    <line x1="152" y1="23" x2="157" y2="23"/><line x1="152" y1="32" x2="157" y2="32"/><line x1="152" y1="41" x2="157" y2="41"/><line x1="152" y1="50" x2="157" y2="50"/>
   </g>
-  <circle cx="122" cy="40" r="8" fill="#15171D" stroke="#EADFC8" stroke-width="1.1"/>
+  <!-- Witness silhouette -->
+  <circle cx="122" cy="40" r="8" fill="#15171D" stroke="#EFE4CC" stroke-width="1.2"/>
   <polygon points="99,78 109,50 135,50 145,78" fill="#12141A"/>
   <polygon points="117,50 122,63 127,50" fill="#3B404C"/>
+  <!-- Mahogany witness desk & brass mics -->
   <rect x="0" y="74" width="244" height="26" fill="#522616"/>
-  <rect x="0" y="74" width="244" height="4" fill="#944E2D"/>
+  <rect x="0" y="74" width="244" height="4" fill="#9A5331"/>
+  <rect x="0" y="78" width="244" height="1.2" fill="#D8AF5E" opacity="0.55"/>
   <line x1="102" y1="74" x2="111" y2="57" stroke="#DFC994" stroke-width="1.7"/>
   <circle cx="111" cy="56" r="2.6" fill="#20222A" stroke="#DFC994" stroke-width="0.9"/>
   <line x1="142" y1="74" x2="133" y2="57" stroke="#DFC994" stroke-width="1.7"/>
@@ -221,22 +265,31 @@ def svg_nepal() -> str:
     return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="np-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#17254D"/><stop offset="100%" stop-color="#758CB5"/>
+      <stop offset="0%" stop-color="#15234A"/><stop offset="100%" stop-color="#7991BA"/>
     </linearGradient>
+    <radialGradient id="np-alpen" cx="62%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#FFC696" stop-opacity="0.45"/><stop offset="100%" stop-color="#FFC696" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="np-lamp" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FFE68E" stop-opacity="0.9"/><stop offset="100%" stop-color="#FFE68E" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#FFE894" stop-opacity="0.95"/><stop offset="55%" stop-color="#FFB944" stop-opacity="0.35"/><stop offset="100%" stop-color="#FFE68E" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="244" height="100" fill="url(#np-sky)"/>
-  <polygon points="0,66 36,24 56,36 86,14 116,58" fill="#4C638B"/>
-  <polygon points="74,62 126,9 162,36 194,60" fill="#536B96"/>
-  <polygon points="148,64 198,17 220,32 244,23 244,66" fill="#465D84"/>
-  <polygon points="36,24 22,40 38,36 52,35" fill="#F2F5FA"/>
-  <polygon points="86,14 69,36 88,31 102,36" fill="#F4F6FB"/>
-  <polygon points="126,9 104,35 129,29 147,33" fill="#F7F8FC"/>
-  <polygon points="198,17 177,38 200,32 217,36" fill="#F2F5FA"/>
+  <circle cx="150" cy="18" r="76" fill="url(#np-alpen)"/>
+  <polygon points="0,66 36,24 56,36 86,14 116,58" fill="#465E86"/>
+  <polygon points="74,62 126,9 162,36 194,60" fill="#526B96"/>
+  <polygon points="148,64 198,17 220,32 244,23 244,66" fill="#435B82"/>
+  <!-- Rose-gold alpenglow right slopes & snow caps -->
+  <polygon points="86,14 102,36 116,58 88,31" fill="#A98598" opacity="0.4"/>
+  <polygon points="126,9 147,33 162,36 129,29" fill="#B58E9E" opacity="0.42"/>
+  <polygon points="36,24 22,40 38,36 52,35" fill="#F4F6FB"/>
+  <polygon points="86,14 69,36 88,31 102,36" fill="#F9F4F6"/>
+  <polygon points="126,9 104,35 129,29 147,33" fill="#FCF6F4"/>
+  <polygon points="198,17 177,38 200,32 217,36" fill="#F6F4FA"/>
+  <!-- Valley mist -->
+  <rect x="0" y="47" width="244" height="15" fill="#DAE4F4" opacity="0.22"/>
   <polygon points="0,52 96,70 0,88" fill="#2A3634"/>
-  <polygon points="244,48 148,70 244,88" fill="#232E2D"/>
+  <polygon points="244,48 148,70 244,88" fill="#222E2C"/>
   <polygon points="88,65 156,65 198,100 46,100" fill="#7D634F"/>
   <path d="M16,38 Q122,58 228,38" stroke="#1E2028" stroke-width="1.2" fill="none"/>
   <g>
@@ -252,13 +305,13 @@ def svg_nepal() -> str:
   </g>
   <rect x="0" y="72" width="244" height="28" fill="#13151C"/>
   <g>
-    <circle cx="40" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="36,82 44,82 42,85 38,85" fill="#DBA94F"/><path d="M40,73 Q42,79 40,81 Q38,79 40,73 Z" fill="#FFF09A"/>
-    <circle cx="67" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="63,82 71,82 69,85 65,85" fill="#DBA94F"/><path d="M67,73 Q69,79 67,81 Q65,79 67,73 Z" fill="#FFF09A"/>
-    <circle cx="94" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="90,82 98,82 96,85 92,85" fill="#DBA94F"/><path d="M94,73 Q96,79 94,81 Q92,79 94,73 Z" fill="#FFF09A"/>
-    <circle cx="122" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="118,82 126,82 124,85 120,85" fill="#DBA94F"/><path d="M122,73 Q124,79 122,81 Q120,79 122,73 Z" fill="#FFF09A"/>
-    <circle cx="150" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="146,82 154,82 152,85 148,85" fill="#DBA94F"/><path d="M150,73 Q152,79 150,81 Q148,79 150,73 Z" fill="#FFF09A"/>
-    <circle cx="177" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="173,82 181,82 179,85 175,85" fill="#DBA94F"/><path d="M177,73 Q179,79 177,81 Q175,79 177,73 Z" fill="#FFF09A"/>
-    <circle cx="204" cy="79" r="11" fill="url(#np-lamp)"/><polygon points="200,82 208,82 206,85 202,85" fill="#DBA94F"/><path d="M204,73 Q206,79 204,81 Q202,79 204,73 Z" fill="#FFF09A"/>
+    <circle cx="40" cy="79" r="12" fill="url(#np-lamp)"/><polygon points="36,82 44,82 42,85 38,85" fill="#DBA94F"/><path d="M40,73 Q42,79 40,81 Q38,79 40,73 Z" fill="#FFF09A"/>
+    <circle cx="67" cy="79" r="12" fill="url(#np-lamp)"/><polygon points="63,82 71,82 69,85 65,85" fill="#DBA94F"/><path d="M67,73 Q69,79 67,81 Q65,79 67,73 Z" fill="#FFF09A"/>
+    <circle cx="94" cy="79" r="12" fill="url(#np-lamp)"/><polygon points="90,82 98,82 96,85 92,85" fill="#DBA94F"/><path d="M94,73 Q96,79 94,81 Q92,79 94,73 Z" fill="#FFF09A"/>
+    <circle cx="122" cy="79" r="12" fill="url(#np-lamp)"/><polygon points="118,82 126,82 124,85 120,85" fill="#DBA94F"/><path d="M122,73 Q124,79 122,81 Q120,79 122,73 Z" fill="#FFF09A"/>
+    <circle cx="150" cy="79" r="12" fill="url(#np-lamp)"/><polygon points="146,82 154,82 152,85 148,85" fill="#DBA94F"/><path d="M150,73 Q152,79 150,81 Q148,79 150,73 Z" fill="#FFF09A"/>
+    <circle cx="177" cy="79" r="12" fill="url(#np-lamp)"/><polygon points="173,82 181,82 179,85 175,85" fill="#DBA94F"/><path d="M177,73 Q179,79 177,81 Q175,79 177,73 Z" fill="#FFF09A"/>
+    <circle cx="204" cy="79" r="12" fill="url(#np-lamp)"/><polygon points="200,82 208,82 206,85 202,85" fill="#DBA94F"/><path d="M204,73 Q206,79 204,81 Q202,79 204,73 Z" fill="#FFF09A"/>
   </g>
 </svg>"""
 
@@ -267,37 +320,38 @@ def svg_riyadh() -> str:
     return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="ry-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#0E1836"/><stop offset="100%" stop-color="#583B5C"/>
+      <stop offset="0%" stop-color="#0D1633"/><stop offset="72%" stop-color="#4A3253"/><stop offset="100%" stop-color="#6A4561"/>
     </linearGradient>
     <radialGradient id="ry-boom" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FFF0A8"/><stop offset="45%" stop-color="#F66B32" stop-opacity="0.82"/><stop offset="100%" stop-color="#F66B32" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#FFF2AE"/><stop offset="42%" stop-color="#F86C32" stop-opacity="0.88"/><stop offset="100%" stop-color="#F86C32" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="244" height="100" fill="url(#ry-sky)"/>
-  <rect x="0" y="68" width="244" height="32" fill="#2E243C"/>
-  <!-- City towers -->
-  <g fill="#1A1E34">
+  <rect x="0" y="68" width="244" height="32" fill="#2B2139"/>
+  <!-- City towers with warm glass reflections -->
+  <g fill="#191D33">
     <rect x="18" y="54" width="22" height="46"/><rect x="52" y="45" width="24" height="55"/>
     <rect x="156" y="41" width="26" height="59"/><rect x="190" y="50" width="24" height="50"/><rect x="219" y="57" width="18" height="43"/>
   </g>
-  <g stroke="#9BB6E6" stroke-width="1.1" opacity="0.45">
+  <g stroke="#A6C0EE" stroke-width="1.1" opacity="0.52">
     <line x1="22" y1="60" x2="36" y2="60"/><line x1="22" y1="67" x2="36" y2="67"/><line x1="56" y1="52" x2="72" y2="52"/><line x1="56" y1="59" x2="72" y2="59"/><line x1="56" y1="66" x2="72" y2="66"/>
     <line x1="160" y1="48" x2="178" y2="48"/><line x1="160" y1="56" x2="178" y2="56"/><line x1="194" y1="57" x2="210" y2="57"/><line x1="194" y1="65" x2="210" y2="65"/>
   </g>
-  <!-- Smoke & fire on hit tower -->
+  <!-- Smoke plumes from debris hit -->
   <circle cx="176" cy="43" r="14" fill="#9A9CA8" opacity="0.45"/>
   <circle cx="185" cy="36" r="12" fill="#8C8E9B" opacity="0.5"/>
-  <circle cx="169" cy="47" r="6" fill="#F88432"/>
+  <circle cx="169" cy="47" r="6" fill="#F88632"/>
   <!-- Iconic Kingdom Centre tower -->
-  <polygon points="90,100 96,14 120,14 126,100" fill="#35466A"/>
-  <polygon points="90,100 96,14 108,14 105,100" fill="#4C6392" opacity="0.55"/>
-  <path d="M99,18 Q108,52 117,18 Z" fill="#181F3D"/>
-  <rect x="97" y="16" width="22" height="3.2" fill="#DCE6FA"/>
-  <!-- Intercept trajectory & explosion -->
-  <path d="M32,82 Q108,-6 172,34" stroke="#FFE288" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <polygon points="90,100 96,14 120,14 126,100" fill="#36486E"/>
+  <polygon points="90,100 96,14 108,14 105,100" fill="#546DA0" opacity="0.6"/>
+  <path d="M99,18 Q108,52 117,18 Z" fill="#181E3B"/>
+  <rect x="97" y="16" width="22" height="3.2" fill="#E4EEFF"/>
+  <!-- Intercept trajectory, spark trail & mid-air burst -->
+  <path d="M32,82 Q108,-6 172,34" stroke="#FFE288" stroke-width="3.2" fill="none" stroke-linecap="round"/>
   <path d="M32,82 Q108,-6 172,34" stroke="#FFFFFF" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-  <circle cx="172" cy="34" r="22" fill="url(#ry-boom)"/>
-  <circle cx="172" cy="34" r="6" fill="#FFF6C0"/>
+  <path d="M38,76 Q108,-4 166,30" stroke="#FFB85C" stroke-width="1" stroke-dasharray="2,4" fill="none" opacity="0.8"/>
+  <circle cx="172" cy="34" r="24" fill="url(#ry-boom)"/>
+  <circle cx="172" cy="34" r="6.5" fill="#FFF7C4"/>
 </svg>"""
 
 
@@ -305,29 +359,32 @@ def svg_india() -> str:
     return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="in-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#2D456F"/><stop offset="100%" stop-color="#E2A863"/>
+      <stop offset="0%" stop-color="#294068"/><stop offset="100%" stop-color="#E5AA64"/>
     </linearGradient>
-    <radialGradient id="in-sun" cx="50%" cy="46%" r="42%">
-      <stop offset="0%" stop-color="#FFD478" stop-opacity="0.55"/><stop offset="100%" stop-color="#FFD478" stop-opacity="0"/>
+    <radialGradient id="in-sun" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#FFD87D" stop-opacity="0.6"/><stop offset="100%" stop-color="#FFD87D" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="244" height="100" fill="url(#in-sky)"/>
-  <circle cx="122" cy="46" r="68" fill="url(#in-sun)"/>
-  <rect x="0" y="54" width="244" height="8" fill="#EF8B3B" opacity="0.65"/>
-  <rect x="0" y="62" width="244" height="8" fill="#F7F3E8" opacity="0.65"/>
-  <rect x="0" y="70" width="244" height="30" fill="#207C46" opacity="0.72"/>
-  <ellipse cx="122" cy="40" rx="58" ry="20" fill="#AD7A57"/>
+  <path d="M24,18 Q72,10 120,17 Q168,11 218,19 L204,25 Q120,27 24,18 Z" fill="#FFE0B4" opacity="0.34"/>
+  <circle cx="122" cy="46" r="70" fill="url(#in-sun)"/>
+  <rect x="0" y="54" width="244" height="8" fill="#EF8B3B" opacity="0.68"/>
+  <rect x="0" y="62" width="244" height="8" fill="#F7F3E8" opacity="0.68"/>
+  <rect x="0" y="70" width="244" height="30" fill="#207C46" opacity="0.74"/>
+  <!-- Parliament dome & colonnade depth -->
+  <ellipse cx="122" cy="40" rx="58" ry="20" fill="#A87451"/>
+  <ellipse cx="116" cy="36" rx="44" ry="13" fill="#C48F68" opacity="0.65"/>
   <rect x="34" y="42" width="176" height="44" fill="#DCAC7D"/>
+  <rect x="34" y="44" width="176" height="7" fill="#9E6341" opacity="0.45"/>
   <rect x="29" y="37" width="186" height="7" fill="#BF7E56"/>
   <g fill="#F4DFC0">
     <rect x="44" y="46" width="6" height="36"/><rect x="63" y="46" width="6" height="36"/><rect x="82" y="46" width="6" height="36"/>
     <rect x="101" y="46" width="6" height="36"/><rect x="120" y="46" width="6" height="36"/><rect x="139" y="46" width="6" height="36"/>
     <rect x="158" y="46" width="6" height="36"/><rect x="177" y="46" width="6" height="36"/><rect x="196" y="46" width="6" height="36"/>
   </g>
-  <!-- Semicircular chamber arcs -->
-  <path d="M84,84 A38,38 0 0,1 160,84" stroke="#FFE08B" stroke-width="3" fill="none"/>
-  <path d="M94,84 A28,28 0 0,1 150,84" stroke="#FFC75A" stroke-width="3" fill="none"/>
-  <path d="M104,84 A18,18 0 0,1 140,84" stroke="#B81D24" stroke-width="3" fill="none"/>
+  <path d="M84,84 A38,38 0 0,1 160,84" stroke="#FFE28F" stroke-width="3.2" fill="none"/>
+  <path d="M94,84 A28,28 0 0,1 150,84" stroke="#FFC75A" stroke-width="3.2" fill="none"/>
+  <path d="M104,84 A18,18 0 0,1 140,84" stroke="#B81D24" stroke-width="3.2" fill="none"/>
   <rect x="0" y="84" width="244" height="16" fill="#1C1614"/>
 </svg>"""
 
@@ -336,30 +393,34 @@ def svg_france_haiti() -> str:
     return """<svg viewBox="0 0 244 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="fh-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1A2B4F"/><stop offset="100%" stop-color="#94746D"/>
+      <stop offset="0%" stop-color="#17284B"/><stop offset="100%" stop-color="#96746D"/>
     </linearGradient>
-    <radialGradient id="fh-glow" cx="74%" cy="46%" r="36%">
-      <stop offset="0%" stop-color="#F2C86E" stop-opacity="0.58"/><stop offset="100%" stop-color="#F2C86E" stop-opacity="0"/>
+    <radialGradient id="fh-glow" cx="74%" cy="46%" r="38%">
+      <stop offset="0%" stop-color="#F4CA70" stop-opacity="0.64"/><stop offset="100%" stop-color="#F4CA70" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="244" height="100" fill="url(#fh-sky)"/>
-  <circle cx="180" cy="46" r="56" fill="url(#fh-glow)"/>
-  <polygon points="16,33 68,16 120,33" fill="#DDD2BF"/>
+  <circle cx="180" cy="46" r="58" fill="url(#fh-glow)"/>
+  <polygon points="14,33 68,15 122,33" fill="#DDD2BF"/>
+  <polygon points="24,31 68,18 112,31" fill="#C4B8A5"/>
   <rect x="20" y="33" width="96" height="44" fill="#C9BDAA"/>
-  <g fill="#EEE6D6">
+  <rect x="20" y="34" width="96" height="5" fill="#9E9281" opacity="0.5"/>
+  <g fill="#EFE7D8">
     <rect x="30" y="36" width="6" height="38"/><rect x="47" y="36" width="6" height="38"/><rect x="65" y="36" width="6" height="38"/>
     <rect x="83" y="36" width="6" height="38"/><rect x="101" y="36" width="6" height="38"/>
   </g>
-  <rect x="0" y="74" width="244" height="26" fill="#142947"/>
-  <!-- Golden scales of justice & 1825 scroll -->
-  <line x1="180" y1="18" x2="180" y2="68" stroke="#E4BE66" stroke-width="2.5"/>
-  <line x1="149" y1="29" x2="211" y2="29" stroke="#E4BE66" stroke-width="2.3"/>
-  <path d="M151,29 L142,50 M151,29 L160,50" stroke="#E4BE66" stroke-width="1.3"/>
+  <rect x="0" y="74" width="244" height="26" fill="#132744"/>
+  <!-- Gleaming golden scales + crimson wax-sealed 1825 scroll -->
+  <line x1="180" y1="18" x2="180" y2="68" stroke="#E8C26A" stroke-width="2.6"/>
+  <circle cx="180" cy="18" r="2.6" fill="#FFF0B8"/>
+  <line x1="149" y1="29" x2="211" y2="29" stroke="#E8C26A" stroke-width="2.4"/>
+  <path d="M151,29 L142,50 M151,29 L160,50" stroke="#E8C26A" stroke-width="1.3"/>
   <path d="M139,50 A12,9 0 0,0 163,50 Z" fill="#DDA94C"/>
-  <path d="M209,29 L200,50 M209,29 L218,50" stroke="#E4BE66" stroke-width="1.3"/>
+  <path d="M209,29 L200,50 M209,29 L218,50" stroke="#E8C26A" stroke-width="1.3"/>
   <path d="M197,50 A12,9 0 0,0 221,50 Z" fill="#DDA94C"/>
   <rect x="132" y="65" width="94" height="16" rx="4" fill="#F2E4C2" stroke="#5A3B1E" stroke-width="1.3"/>
-  <path d="M142,71 L216,71 M142,75 L198,75" stroke="#8C6D46" stroke-width="1.2"/>
+  <path d="M142,71 L206,71 M142,75 L194,75" stroke="#8C6D46" stroke-width="1.2"/>
+  <circle cx="215" cy="73" r="3.6" fill="#B81D24"/>
 </svg>"""
 
 
@@ -367,14 +428,14 @@ def svg_korea() -> str:
     return """<svg viewBox="0 0 206 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="kr-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#142646"/><stop offset="100%" stop-color="#56708F"/>
+      <stop offset="0%" stop-color="#122342"/><stop offset="100%" stop-color="#587394"/>
     </linearGradient>
-    <radialGradient id="kr-glow" cx="50%" cy="46%" r="44%">
-      <stop offset="0%" stop-color="#E7C269" stop-opacity="0.45"/><stop offset="100%" stop-color="#E7C269" stop-opacity="0"/>
+    <radialGradient id="kr-glow" cx="50%" cy="46%" r="45%">
+      <stop offset="0%" stop-color="#ECC76E" stop-opacity="0.52"/><stop offset="100%" stop-color="#ECC76E" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="206" height="100" fill="url(#kr-sky)"/>
-  <circle cx="103" cy="46" r="56" fill="url(#kr-glow)"/>
+  <circle cx="103" cy="46" r="58" fill="url(#kr-glow)"/>
   <polygon points="48,22 103,8 158,22" fill="#C4C2B9"/>
   <circle cx="103" cy="15" r="4.5" fill="#DFB65A"/>
   <rect x="24" y="25" width="158" height="50" fill="#CECCC4"/>
@@ -383,14 +444,17 @@ def svg_korea() -> str:
     <rect x="34" y="27" width="6" height="46"/><rect x="58" y="27" width="6" height="46"/><rect x="82" y="27" width="6" height="46"/>
     <rect x="118" y="27" width="6" height="46"/><rect x="142" y="27" width="6" height="46"/><rect x="166" y="27" width="6" height="46"/>
   </g>
-  <g fill="#F4D794" opacity="0.65">
+  <g fill="#F4D794" opacity="0.7">
     <rect x="44" y="34" width="6" height="24"/><rect x="68" y="34" width="6" height="24"/><rect x="132" y="34" width="6" height="24"/><rect x="156" y="34" width="6" height="24"/>
   </g>
-  <rect x="0" y="73" width="206" height="27" fill="#221712"/>
-  <ellipse cx="103" cy="76" rx="22" ry="5" fill="#92552B"/>
+  <!-- Courthouse steps & rosewood gavel -->
+  <rect x="16" y="72" width="174" height="3" fill="#B5B2AA"/>
+  <rect x="0" y="75" width="206" height="25" fill="#221712"/>
+  <ellipse cx="103" cy="77" rx="22" ry="5" fill="#9A592E"/>
   <line x1="108" y1="54" x2="146" y2="71" stroke="#A66232" stroke-width="5.5" stroke-linecap="round"/>
   <rect x="87" y="45" width="32" height="15" rx="3" fill="#8A4B24"/>
-  <rect x="97" y="45" width="12" height="15" fill="#DFB65A"/>
+  <rect x="89" y="47" width="28" height="4" fill="#B36B3B" opacity="0.6"/>
+  <rect x="97" y="45" width="12" height="15" fill="#E3BA5E"/>
 </svg>"""
 
 
@@ -398,27 +462,31 @@ def svg_hormuz_gaza() -> str:
     return """<svg viewBox="0 0 206 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="hg-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#121C38"/><stop offset="100%" stop-color="#76433A"/>
+      <stop offset="0%" stop-color="#111A36"/><stop offset="100%" stop-color="#78443A"/>
     </linearGradient>
-    <radialGradient id="hg-fire" cx="50%" cy="52%" r="42%">
-      <stop offset="0%" stop-color="#FFCA5E"/><stop offset="45%" stop-color="#F26022" stop-opacity="0.85"/><stop offset="100%" stop-color="#F26022" stop-opacity="0"/>
+    <radialGradient id="hg-fire" cx="50%" cy="52%" r="44%">
+      <stop offset="0%" stop-color="#FFD068"/><stop offset="45%" stop-color="#F26022" stop-opacity="0.88"/><stop offset="100%" stop-color="#F26022" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="206" height="100" fill="url(#hg-sky)"/>
-  <circle cx="104" cy="54" r="48" fill="url(#hg-fire)"/>
-  <path d="M0,58 Q74,47 146,53 L206,49 L206,62 L0,62 Z" fill="#9A7A59"/>
-  <rect x="28" y="40" width="8" height="18" fill="#2A3446"/>
-  <circle cx="32" cy="40" r="4" fill="#85D2F8"/>
+  <circle cx="104" cy="54" r="50" fill="url(#hg-fire)"/>
+  <path d="M0,58 Q74,46 146,53 L206,49 L206,62 L0,62 Z" fill="#9A7A59"/>
+  <rect x="28" y="39" width="8" height="19" fill="#2A3446"/>
+  <circle cx="32" cy="39" r="4.2" fill="#8CE0FF"/>
   <rect x="0" y="60" width="206" height="40" fill="#10253E"/>
-  <path d="M0,76 Q46,72 92,76 T184,76 T206,76 L206,100 L0,100 Z" fill="#0B1B30"/>
-  <!-- Burning oil tanker -->
+  <path d="M0,76 Q46,72 92,76 T184,76 T206,76 L206,100 L0,100 Z" fill="#0A1A2E"/>
+  <!-- Shimmering fire reflection on water -->
+  <g stroke="#FFA84E" stroke-width="1.2" opacity="0.55">
+    <line x1="88" y1="78" x2="124" y2="78"/><line x1="94" y1="83" x2="118" y2="83"/>
+  </g>
+  <!-- Oil tanker + plumes + flame -->
   <polygon points="56,72 162,72 172,62 62,62" fill="#1C202C"/>
-  <rect x="136" y="50" width="18" height="12" fill="#DFDBD0"/>
-  <circle cx="102" cy="48" r="12" fill="#282832" opacity="0.85"/>
-  <circle cx="91" cy="39" r="14" fill="#2E2E3A" opacity="0.72"/>
-  <circle cx="79" cy="30" r="16" fill="#353542" opacity="0.55"/>
+  <rect x="136" y="49" width="18" height="13" fill="#E3DFD4"/>
+  <circle cx="102" cy="48" r="12" fill="#282832" opacity="0.88"/>
+  <circle cx="91" cy="39" r="14" fill="#2E2E3A" opacity="0.74"/>
+  <circle cx="79" cy="29" r="16" fill="#353542" opacity="0.56"/>
   <ellipse cx="107" cy="57" rx="12" ry="9" fill="#EF5822"/>
-  <ellipse cx="107" cy="59" rx="6.5" ry="5" fill="#FFD660"/>
+  <ellipse cx="107" cy="59" rx="6.5" ry="5" fill="#FFD864"/>
 </svg>"""
 
 
@@ -426,44 +494,45 @@ def svg_economy_apac() -> str:
     return """<svg viewBox="0 0 206 100" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="ec-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#142E56"/><stop offset="100%" stop-color="#E09457"/>
+      <stop offset="0%" stop-color="#132B52"/><stop offset="100%" stop-color="#E29558"/>
     </linearGradient>
-    <radialGradient id="ec-sun" cx="68%" cy="46%" r="44%">
-      <stop offset="0%" stop-color="#FFE08B" stop-opacity="0.7"/><stop offset="100%" stop-color="#FFE08B" stop-opacity="0"/>
+    <radialGradient id="ec-sun" cx="68%" cy="46%" r="45%">
+      <stop offset="0%" stop-color="#FFE290" stop-opacity="0.74"/><stop offset="100%" stop-color="#FFE290" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="206" height="100" fill="url(#ec-sky)"/>
-  <circle cx="140" cy="46" r="56" fill="url(#ec-sun)"/>
+  <circle cx="140" cy="46" r="58" fill="url(#ec-sun)"/>
   <g fill="#1F3458">
     <rect x="12" y="34" width="17" height="36"/><rect x="33" y="25" width="19" height="45"/>
     <rect x="56" y="38" width="16" height="32"/><rect x="76" y="30" width="16" height="40"/>
   </g>
-  <g stroke="#F8D88A" stroke-width="1.2" opacity="0.58">
+  <g stroke="#F8D88A" stroke-width="1.2" opacity="0.62">
     <line x1="15" y1="41" x2="26" y2="41"/><line x1="15" y1="48" x2="26" y2="48"/>
     <line x1="36" y1="33" x2="49" y2="33"/><line x1="36" y1="41" x2="49" y2="41"/><line x1="36" y1="49" x2="49" y2="49"/>
     <line x1="79" y1="38" x2="89" y2="38"/><line x1="79" y1="46" x2="89" y2="46"/>
   </g>
   <rect x="0" y="66" width="206" height="34" fill="#102746"/>
-  <!-- Sydney Opera House sails -->
+  <!-- Sydney Opera House sunlit sails + inner shadow ribs -->
   <polygon points="104,68 198,68 190,74 112,74" fill="#463E39"/>
   <path d="M108,68 Q126,28 142,68 Z" fill="#F6F2EA"/>
+  <path d="M126,38 Q134,54 142,68 L131,68 Z" fill="#CBC4BA" opacity="0.65"/>
   <path d="M128,68 Q150,20 167,68 Z" fill="#FAF6EE"/>
+  <path d="M150,32 Q158,52 167,68 L154,68 Z" fill="#CBC4BA" opacity="0.65"/>
   <path d="M153,68 Q172,32 184,68 Z" fill="#F2EDE4"/>
   <path d="M172,68 Q186,44 194,68 Z" fill="#E8E2D7"/>
   <!-- Golden growth trajectory -->
-  <polyline points="16,58 48,49 82,53 118,34 152,27 188,16" fill="none" stroke="#FFD660" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="16,58 48,49 82,53 118,34 152,27 188,16" fill="none" stroke="#FFD660" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
   <g fill="#FFF5C4">
     <circle cx="16" cy="58" r="2.7"/><circle cx="48" cy="49" r="2.7"/><circle cx="82" cy="53" r="2.7"/>
-    <circle cx="118" cy="34" r="2.7"/><circle cx="152" cy="27" r="2.7"/><circle cx="188" cy="16" r="3.2"/>
+    <circle cx="118" cy="34" r="2.7"/><circle cx="152" cy="27" r="2.7"/><circle cx="188" cy="16" r="3.4"/>
   </g>
-  <g stroke="#FFD88C" stroke-width="1" opacity="0.45">
+  <g stroke="#FFD88C" stroke-width="1" opacity="0.48">
     <line x1="126" y1="79" x2="174" y2="79"/><line x1="132" y1="84" x2="168" y2="84"/><line x1="138" y1="89" x2="162" y2="89"/>
   </g>
 </svg>"""
 
 
 def svg_world_map() -> str:
-    # Wide 362x168 world map with pins 1..13 across all 6 continents
     def xy(lon: float, lat: float) -> tuple[float, float]:
         return ((lon + 180.0) / 360.0 * 362.0, (86.0 - lat) / 146.0 * 144.0)
 
@@ -493,19 +562,20 @@ def svg_world_map() -> str:
     ex1, ey1 = xy(-165, 0)
     ex2, ey2 = xy(-95, 0)
 
+    # Zero-overlap pins 1..13 across all 6 continents
     pins = [
-        (1, 30.5, 50.4, 3, -4, "#B81D24"),
+        (1, 31.0, 52.0, 2, -4, "#B81D24"),
         (2, -135.0, 0.0, 0, 0, "#C46014"),
-        (3, 114.0, 39.5, 0, 0, "#B81D24"),
-        (4, -17.0, 18.1, -3, 0, "#183A6A"),
+        (3, 115.0, 40.0, 0, 0, "#B81D24"),
+        (4, -18.0, 17.5, -3, 0, "#183A6A"),
         (5, -66.9, 10.5, -2, 2, "#106A6A"),
         (6, -77.0, 38.9, -2, -2, "#127046"),
-        (7, 87.5, 29.5, 5, -4, "#C46014"),
-        (8, 47.0, 21.0, 3, 5, "#B81D24"),
-        (9, 75.5, 19.5, -4, 5, "#C46014"),
-        (10, 3.5, 47.0, -3, -2, "#183A6A"),
-        (11, 130.0, 35.0, 6, 4, "#106A6A"),
-        (12, 35.0, 32.0, -2, -2, "#B81D24"),
+        (7, 87.5, 30.0, 4, -4, "#C46014"),
+        (8, 48.0, 21.0, 3, 5, "#B81D24"),
+        (9, 75.5, 18.5, -4, 5, "#C46014"),
+        (10, 2.5, 47.0, -3, -2, "#183A6A"),
+        (11, 130.5, 35.0, 6, 4, "#106A6A"),
+        (12, 35.0, 32.0, -2, -1, "#B81D24"),
         (13, 146.0, -28.0, 0, -2, "#127046"),
     ]
     pins_svg = []
@@ -519,8 +589,10 @@ def svg_world_map() -> str:
             f'<text x="{px:.1f}" y="{py + 2.8:.1f}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="8.2" font-weight="900" fill="#FFFFFF">{num}</text></g>'
         )
 
-    px_f, py_f = xy(3.5, 47.0)
+    px_f, py_f = xy(2.5, 47.0)
     hx_h, hy_h = xy(-72.3, 18.5)
+    sn_x, sn_y = xy(-17.4, 14.7)
+    cn_x, cn_y = xy(-15.4, 28.1)
     grid_lines = "".join(f'<line x1="{xy(lon,0)[0]:.1f}" y1="0" x2="{xy(lon,0)[0]:.1f}" y2="144" stroke="#2D537B" stroke-width="0.6" opacity="0.55"/>' for lon in range(-150, 180, 30))
     grid_lines += "".join(f'<line x1="0" y1="{xy(0,lat)[1]:.1f}" x2="362" y2="{xy(0,lat)[1]:.1f}" stroke="#2D537B" stroke-width="{1.0 if lat==0 else 0.6}" opacity="0.65"/>' for lat in [-30, 0, 30])
 
@@ -536,8 +608,10 @@ def svg_world_map() -> str:
   <rect width="362" height="144" fill="url(#wm-bg)"/>
   {grid_lines}
   <g filter="url(#wm-halo)">{land_svg}</g>
-  <rect x="{ex1:.1f}" y="{ey1 - 3.5:.1f}" width="{ex2 - ex1:.1f}" height="7" rx="3.5" fill="#E34C2A" fill-opacity="0.72" stroke="#FFD68A" stroke-width="0.7"/>
+  <rect x="{ex1:.1f}" y="{ey1 - 3.6:.1f}" width="{ex2 - ex1:.1f}" height="7.2" rx="3.6" fill="#E34C2A" fill-opacity="0.76" stroke="#FFD68A" stroke-width="0.8"/>
+  <text x="{(ex1+ex2)/2:.1f}" y="{ey1 + 12.0:.1f}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.4" font-weight="800" fill="#FFD68A" letter-spacing="0.4">EL NIÑO</text>
   <path d="M{px_f:.1f},{py_f:.1f} Q{(px_f+hx_h)/2+4:.1f},{(py_f+hy_h)/2+8:.1f} {hx_h:.1f},{hy_h:.1f}" stroke="#ECC772" stroke-width="1.1" fill="none" stroke-dasharray="2.5,2"/>
+  <path d="M{sn_x:.1f},{sn_y:.1f} L{cn_x:.1f},{cn_y:.1f}" stroke="#9CE0FF" stroke-width="1.1" fill="none" stroke-dasharray="1.8,1.6"/>
   <circle cx="{hx_h:.1f}" cy="{hy_h:.1f}" r="2.8" fill="#ECC772"/>
   {''.join(pins_svg)}
 </svg>"""
@@ -639,6 +713,7 @@ def build_html(median_heroes: bool = False) -> str:
   .heroes {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; height: 214px; }}
   .hero-card {{
     background: #FFFDF8; border: 1px solid #C5BA9F;
+    border-bottom: 2px solid #B51D24;
     display: flex; flex-direction: column; overflow: hidden;
   }}
   .hero-art {{ position: relative; height: 142px; overflow: hidden; border-bottom: 1px solid #D5CCB6; }}
