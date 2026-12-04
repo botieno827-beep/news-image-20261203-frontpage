@@ -14,11 +14,11 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent
 WORK_DIR = ROOT.parent / "work"
 WORK_PANELS = WORK_DIR / "panels"
-HTML_PATH = WORK_DIR / "frontpage_v7.html"
-RAW_2X_PATH = WORK_DIR / "raw_v7_2x.png"
+HTML_PATH = WORK_DIR / "frontpage_v8.html"
+RAW_2X_PATH = WORK_DIR / "raw_v8_2x.png"
 OUT_PNG = ROOT / "assets" / "entry.png"
 OUT_JPG = ROOT / "assets" / "entry.jpg"
-OUT_PREVIEW = WORK_DIR / "preview_300px_v7.png"
+OUT_PREVIEW = WORK_DIR / "preview_300px_v8.png"
 
 CHROME_PATHS = [
     Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
@@ -514,9 +514,9 @@ def svg_world_map() -> str:
         px += ox
         py += oy
         pins_svg.append(
-            f'<g><circle cx="{px:.1f}" cy="{py:.1f}" r="6.8" fill="#FFFFFF" stroke="#0E1520" stroke-width="0.6"/>'
-            f'<circle cx="{px:.1f}" cy="{py:.1f}" r="5.6" fill="{col}"/>'
-            f'<text x="{px:.1f}" y="{py + 2.4:.1f}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="7.2" font-weight="800" fill="#FFFFFF">{num}</text></g>'
+            f'<g><circle cx="{px:.1f}" cy="{py:.1f}" r="7.6" fill="#FFFFFF" stroke="#0E1520" stroke-width="0.6"/>'
+            f'<circle cx="{px:.1f}" cy="{py:.1f}" r="6.4" fill="{col}"/>'
+            f'<text x="{px:.1f}" y="{py + 2.8:.1f}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="8.2" font-weight="900" fill="#FFFFFF">{num}</text></g>'
         )
 
     px_f, py_f = xy(3.5, 47.0)
@@ -548,21 +548,21 @@ def build_html(median_heroes: bool = False) -> str:
     hero2_uri = img_to_data_uri(WORK_PANELS / "p2_climate.jpg", median_trim=median_heroes)
 
     band3 = [
-        ("3 · EAST ASIA", "#B81D24", svg_beijing(), "Kim Wraps Beijing Talks", "Dec 1–3 Xi Jinping summit ends (AP)"),
-        ("4 · AFRICA", "#183A6A", svg_mauritania(), "220+ Dead Off Mauritania", "Senegal–Canary boat capsizes (IOM)"),
-        ("5 · AMERICAS", "#106A6A", svg_venezuela(), "González Back in Caracas", "Opposition ends exile (Al Jazeera)"),
-        ("6 · U.S. TECH", "#127046", svg_nvidia(), "Nvidia CEO Faces Senate", "3-hr China AI chip hearing (AP)"),
+        ("3 · EAST ASIA", "#B81D24", svg_beijing(), "Kim Ends Beijing Talks", "Dec 1–3 Xi Jinping talks (AP)"),
+        ("4 · AFRICA", "#183A6A", svg_mauritania(), "220+ Dead Off Mauritania", "Senegal–Spain boat sinks (IOM)"),
+        ("5 · AMERICAS", "#106A6A", svg_venezuela(), "González Back in Caracas", "Ends 2-yr exile (Al Jazeera)"),
+        ("6 · U.S. TECH", "#127046", svg_nvidia(), "Nvidia CEO Faces Senate", "3-hr China AI chip talks (AP)"),
     ]
     band4 = [
-        ("7 · SOUTH ASIA", "#C46014", svg_nepal(), "Nepal Rules 3,915 Dead", "Dec 3 Aug. flood ruling (CNN)"),
+        ("7 · SOUTH ASIA", "#C46014", svg_nepal(), "Nepal Rules 3,915 Dead", "Dec 3 flood court ruling (CNN)"),
         ("8 · MIDEAST", "#B81D24", svg_riyadh(), "Houthi Strikes Hit Saudi", "Riyadh hit; 4 Syrian dead (Ind.)"),
-        ("9 · INDIA", "#C46014", svg_india(), "India 850-Seat Quota Bill", "Adds 33% women's quota (Hindu)"),
-        ("10 · FRANCE–HAITI", "#183A6A", svg_france_haiti(), "France 134–0 Haiti Vote", "1825 debt study panel (Assembly)"),
+        ("9 · INDIA", "#C46014", svg_india(), "India 850-Seat Quota Bill", "+33% women's quota (Hindu)"),
+        ("10 · FRANCE–HAITI", "#183A6A", svg_france_haiti(), "France 134–0 Haiti Vote", "1825 debt panel (Assembly)"),
     ]
     band5 = [
-        ("11 · S. KOREA", "#106A6A", svg_korea(), "Kim Keon Hee 5-Yr Term", "Supreme Court upholds (AP)"),
-        ("12 · GAZA & GULF", "#B81D24", svg_hormuz_gaza(), "Gaza Force & Hormuz", "500 troops (PBS); tanker burns"),
-        ("13 · ECONOMY & APAC", "#127046", svg_economy_apac(), "IMF 3.1% & APAC AI", "3,000+ billionaires (UBS); Aus"),
+        ("11 · S. KOREA", "#106A6A", svg_korea(), "Kim Keon Hee: 5 Yrs", "Supreme Court upholds (AP)"),
+        ("12 · GAZA & GULF", "#B81D24", svg_hormuz_gaza(), "Gaza Plan & Hormuz", "500 troops (PBS); tanker hit"),
+        ("13 · ECONOMY & APAC", "#127046", svg_economy_apac(), "IMF 3.1% & APAC Hub", "3,000+ billionaires (UBS); Aus"),
     ]
 
     def render_cards(items: list[tuple[str, str, str, str, str]], svg_h: int) -> str:
@@ -571,7 +571,7 @@ def build_html(median_heroes: bool = False) -> str:
             out.append(
                 f"""<div class="card">
                   <div class="card-art" style="height:{svg_h}px">
-                    {svg}
+                    {svg.replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ', 1)}
                     <span class="pill" style="background:{col}">{pill}</span>
                   </div>
                   <div class="card-copy">
@@ -600,21 +600,21 @@ def build_html(median_heroes: bool = False) -> str:
     display: flex; flex-direction: column;
     background: #FAF6EE;
   }}
-  /* Band 1: Masthead (h=78) */
+  /* Band 1: Masthead (h=76) */
   .mast-top {{
-    height: 48px; background: #0F1A2B;
+    height: 46px; background: #0F1A2B;
     border-top: 2px solid #D8B162; border-bottom: 1px solid #D8B162;
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 14px;
   }}
   .mast-side {{
-    color: #E5C57B; font-size: 11.2px; font-weight: 800;
-    letter-spacing: 0.3px; line-height: 1.25; width: 290px; white-space: nowrap;
+    color: #E5C57B; font-size: 12.2px; font-weight: 800;
+    letter-spacing: 0.3px; line-height: 1.22; width: 300px; white-space: nowrap;
   }}
   .mast-side.right {{ text-align: right; }}
   .mast-title {{
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 37px; font-weight: 900; color: #FFFFFF;
+    font-size: 39px; font-weight: 900; color: #FFFFFF;
     letter-spacing: 2px; line-height: 1;
   }}
   .mast-date {{
@@ -622,34 +622,34 @@ def build_html(median_heroes: bool = False) -> str:
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 14px; color: #FFFFFF;
   }}
-  .mast-date-sub {{ font-size: 12px; font-weight: 800; letter-spacing: 0.5px; width: 200px; }}
+  .mast-date-sub {{ font-size: 13px; font-weight: 800; letter-spacing: 0.5px; width: 200px; }}
   .mast-date-sub.right {{ text-align: right; }}
-  .mast-date-main {{ font-size: 20.5px; font-weight: 900; letter-spacing: 0.9px; }}
+  .mast-date-main {{ font-size: 22px; font-weight: 900; letter-spacing: 0.9px; }}
 
   /* Shared section wrappers */
-  .band {{ padding: 6px 10px 0 10px; }}
+  .band {{ padding: 5px 10px 0 10px; }}
   .pill {{
-    position: absolute; top: 6px; left: 6px;
+    position: absolute; top: 5px; left: 6px;
     padding: 2px 6px; border-radius: 3px;
-    font-size: 10.5px; font-weight: 800; color: #FFFFFF;
-    letter-spacing: 0.3px; box-shadow: 0 1px 2px rgba(0,0,0,0.45);
+    font-size: 11.2px; font-weight: 800; color: #FFFFFF;
+    letter-spacing: 0.25px; box-shadow: 0 1px 2px rgba(0,0,0,0.45);
   }}
 
-  /* Band 2: Heroes (h=228 -> 222 content + 6 top pad) */
-  .heroes {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; height: 222px; }}
+  /* Band 2: Heroes (h=214 -> +5 top pad = 219) */
+  .heroes {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; height: 214px; }}
   .hero-card {{
     background: #FFFDF8; border: 1px solid #C5BA9F;
     display: flex; flex-direction: column; overflow: hidden;
   }}
-  .hero-art {{ position: relative; height: 158px; overflow: hidden; border-bottom: 1px solid #D5CCB6; }}
+  .hero-art {{ position: relative; height: 142px; overflow: hidden; border-bottom: 1px solid #D5CCB6; }}
   .hero-art img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
   .hero-art.p1 img {{ object-position: 50% 45%; }}
   .hero-art.p2 img {{ object-position: 50% 44%; }}
   .callout {{
-    position: absolute; top: 43px; right: 94px;
+    position: absolute; top: 38px; right: 94px;
     background: #FFFFFF; color: #B51D24; border: 2px solid #B51D24;
     border-radius: 4px; padding: 1px 6px;
-    font-size: 14.5px; font-weight: 900;
+    font-size: 15.5px; font-weight: 900;
     box-shadow: 0 1px 3px rgba(0,0,0,0.45);
   }}
   .callout::after {{
@@ -657,22 +657,22 @@ def build_html(median_heroes: bool = False) -> str:
     width: 20px; height: 2px; background: #FFFFFF; transform: translateY(-50%);
   }}
   .hero-copy {{
-    height: 62px; padding: 6px 10px 4px 10px;
+    height: 70px; padding: 5px 10px 4px 10px;
     display: flex; flex-direction: column; justify-content: center;
     background: #FFFDF8;
   }}
   .hero-h {{
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 19.5px; font-weight: 900; color: #0D1117;
-    line-height: 1.12; white-space: nowrap; overflow: hidden;
+    font-size: 21.5px; font-weight: 900; color: #0B0F17;
+    line-height: 1.1; white-space: nowrap; overflow: hidden;
   }}
   .hero-d {{
-    font-size: 12.8px; font-weight: 700; color: #26303E;
+    font-size: 14px; font-weight: 700; color: #18202B;
     margin-top: 3px; white-space: nowrap; overflow: hidden;
   }}
 
-  /* Bands 3 & 4: 4-col broadsheet cards (h=168 -> 162 + 6 pad) */
-  .grid4 {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; height: 162px; }}
+  /* Bands 3 & 4: 4-col broadsheet cards (h=160 -> +5 pad = 165) */
+  .grid4 {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; height: 160px; }}
   .card {{
     background: #FFFDF8; border: 1px solid #CEC4AC;
     display: flex; flex-direction: column; overflow: hidden;
@@ -680,24 +680,24 @@ def build_html(median_heroes: bool = False) -> str:
   .card-art {{ position: relative; width: 100%; overflow: hidden; border-bottom: 1px solid #DCD4C0; }}
   .card-art svg {{ width: 100%; height: 100%; display: block; }}
   .card-copy {{
-    flex: 1; padding: 5px 8px 4px 8px;
+    flex: 1; padding: 4px 8px 4px 8px;
     display: flex; flex-direction: column; justify-content: center;
     background: #FFFDF8;
   }}
   .card-h {{
     font-family: Arial, "Segoe UI", sans-serif;
-    font-size: 15px; font-weight: 900; color: #0D1117;
-    line-height: 1.15; white-space: nowrap; overflow: hidden;
+    font-size: 16px; font-weight: 900; color: #0B0F17; letter-spacing: -0.25px;
+    line-height: 1.12; white-space: nowrap; overflow: hidden;
   }}
   .card-d {{
-    font-size: 12px; font-weight: 700; color: #283240;
-    margin-top: 3px; line-height: 1.15; white-space: nowrap; overflow: hidden;
+    font-size: 13px; font-weight: 700; color: #1B2430;
+    margin-top: 3px; line-height: 1.12; white-space: nowrap; overflow: hidden;
   }}
 
-  /* Band 5: 3 cards + wide map (h=168 -> 162 + 6 pad) */
-  .grid-b5 {{ display: grid; grid-template-columns: 214px 214px 214px 1fr; gap: 8px; height: 162px; }}
-  .grid-b5 .card-h {{ font-size: 13.8px; letter-spacing: -0.1px; }}
-  .grid-b5 .card-d {{ font-size: 11.5px; }}
+  /* Band 5: 3 cards + wide map (h=160 -> +5 pad = 165) */
+  .grid-b5 {{ display: grid; grid-template-columns: 218px 218px 218px 1fr; gap: 8px; height: 160px; }}
+  .grid-b5 .card-h {{ font-size: 15.5px; letter-spacing: -0.2px; }}
+  .grid-b5 .card-d {{ font-size: 12.5px; }}
   .map-card {{
     background: #0D223B; border: 1px solid #0E1724;
     display: flex; flex-direction: column; overflow: hidden; position: relative;
@@ -705,44 +705,47 @@ def build_html(median_heroes: bool = False) -> str:
   .map-wrap {{ flex: 1; position: relative; overflow: hidden; }}
   .map-wrap svg {{ width: 100%; height: 100%; display: block; }}
   .map-foot {{
-    height: 18px; background: #0F1A2B; border-top: 1px solid #D8B162;
-    color: #F0CA74; font-size: 9.8px; font-weight: 800; letter-spacing: 0.4px;
+    height: 19px; background: #0F1A2B; border-top: 1px solid #D8B162;
+    color: #F0CA74; font-size: 10.8px; font-weight: 800; letter-spacing: 0.3px;
     display: flex; align-items: center; justify-content: center;
   }}
 
-  /* Band 6A: UTC Day Timeline (h=34 -> 28 + 6 pad) */
+  /* Band 6A: UTC Day Timeline (h=30 -> +5 pad = 35) */
   .timeline {{
-    height: 28px; background: #101F35; border: 1px solid #0E1724;
+    height: 30px; background: #101F35; border: 1px solid #0E1724;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 12px; color: #FFFFFF; font-size: 11.4px; font-weight: 800;
+    padding: 0 14px; color: #FFFFFF; font-size: 12.6px; font-weight: 800;
   }}
   .tl-lbl {{ color: #ECC772; letter-spacing: 0.4px; }}
-  .tl-item {{ display: flex; align-items: center; gap: 5px; white-space: nowrap; }}
+  .tl-item {{ display: flex; align-items: center; gap: 6px; white-space: nowrap; }}
   .tl-dot {{ width: 7px; height: 7px; border-radius: 50%; background: #ECC772; display: inline-block; }}
   .tl-t {{ color: #ECC772; }}
 
-  /* Band 6B: Bright Ivory World Wire (h=186 -> exact fit to 1024px) */
+  /* Band 6B: Bright Ivory 2-Col World Wire (h~186 -> exact fit to 1024px) */
   .wire-wrap {{
-    margin: 6px 10px 8px 10px; flex: 1;
+    margin: 5px 10px 8px 10px; flex: 1;
     background: #FFFDF8; border: 1px solid #BEB399; border-top: 2.5px solid #0F1A2B;
     display: flex; flex-direction: column; overflow: hidden;
   }}
   .wire-hdr {{
-    height: 22px; background: #ECE4D2; border-bottom: 1px solid #D1C7B0;
-    padding: 0 10px; display: flex; align-items: center; justify-content: space-between;
-    font-size: 11.4px; font-weight: 900; color: #0F1A2B; letter-spacing: 0.4px;
+    height: 25px; background: #E8DEC8; border-bottom: 1px solid #C8BEA6;
+    padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; font-weight: 900; color: #0F1A2B; letter-spacing: 0.3px;
   }}
   .wire-cols {{
-    flex: 1; display: grid; grid-template-columns: repeat(3, 1fr);
-    padding: 5px 0;
+    flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+    padding: 4px 0;
   }}
   .wire-col {{
-    padding: 0 10px;
+    padding: 0 12px;
     display: flex; flex-direction: column; justify-content: space-around;
   }}
-  .wire-col + .wire-col {{ border-left: 1px solid #D6CDB8; }}
-  .w-row {{ font-size: 11.8px; line-height: 1.24; color: #121720; font-weight: 600; }}
-  .w-tag {{ font-weight: 900; margin-right: 3px; }}
+  .wire-col + .wire-col {{ border-left: 1px solid #C8BEA6; }}
+  .w-row {{
+    font-size: 13.5px; line-height: 1.18; color: #0B0F17; font-weight: 700;
+    white-space: nowrap; overflow: hidden;
+  }}
+  .w-tag {{ font-weight: 900; margin-right: 4px; }}
   .c-red {{ color: #9E141B; }}
   .c-blue {{ color: #133B70; }}
   .c-green {{ color: #0F5E3A; }}
@@ -753,7 +756,7 @@ def build_html(median_heroes: bool = False) -> str:
 <div class="page">
   <!-- BAND 1: MASTHEAD -->
   <div class="mast-top">
-    <div class="mast-side">6 CONTINENTS · ALL MAJOR BEATS<br>WAR · CLIMATE · DIPLOMACY · TECH</div>
+    <div class="mast-side">6 CONTINENTS · 12 REGIONS<br>WAR · CLIMATE · DIPLOMACY · TECH</div>
     <div class="mast-title">WORLD NEWS</div>
     <div class="mast-side right">32 SOURCED STORIES · 13 SCENES<br>24H TIMELINE &amp; WORLD MAP</div>
   </div>
@@ -772,8 +775,8 @@ def build_html(median_heroes: bool = False) -> str:
           <span class="pill" style="background:#B81D24">1 · EUROPE · WAR</span>
         </div>
         <div class="hero-copy">
-          <div class="hero-h">Kyiv Oasis Mall Hit in Daytime Strikes</div>
-          <div class="hero-d">4 dead, 26 wounded at mall; 3-day Ukraine toll 33+ (UN HRMMU / AP)</div>
+          <div class="hero-h">Kyiv Oasis Mall Hit in Strikes</div>
+          <div class="hero-d">4 dead, 26 hurt at mall; 3-day toll 33+ (UN/AP)</div>
         </div>
       </div>
       <div class="hero-card">
@@ -784,7 +787,7 @@ def build_html(median_heroes: bool = False) -> str:
         </div>
         <div class="hero-copy">
           <div class="hero-h">Nov. 2026 Hits +2.05°C Anomaly</div>
-          <div class="hero-d">Prelim. Copernicus ERA5 +2.05°C; WMO warns strong El Niño persists</div>
+          <div class="hero-d">Prelim. Copernicus +2.05°C; WMO warns El Niño</div>
         </div>
       </div>
     </div>
@@ -793,27 +796,27 @@ def build_html(median_heroes: bool = False) -> str:
   <!-- BAND 3: CARDS #3-#6 -->
   <div class="band">
     <div class="grid4">
-      {render_cards(band3, 102)}
+      {render_cards(band3, 94)}
     </div>
   </div>
 
   <!-- BAND 4: CARDS #7-#10 -->
   <div class="band">
     <div class="grid4">
-      {render_cards(band4, 102)}
+      {render_cards(band4, 94)}
     </div>
   </div>
 
   <!-- BAND 5: CARDS #11-#13 + WIDE DISPATCH MAP -->
   <div class="band">
     <div class="grid-b5">
-      {render_cards(band5, 102)}
+      {render_cards(band5, 94)}
       <div class="map-card">
         <div class="map-wrap">
-          {svg_world_map()}
-          <span class="pill" style="background:#0F1A2B">WORLD DISPATCH MAP · 3 DEC 2026</span>
+          {svg_world_map().replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ', 1)}
+          <span class="pill" style="background:#0F1A2B">WORLD DISPATCH MAP</span>
         </div>
-        <div class="map-foot">PINS 1–13 KEYED TO SCENES · ALL 6 CONTINENTS</div>
+        <div class="map-foot">PINS 1–13 · ALL 6 CONTINENTS</div>
       </div>
     </div>
   </div>
@@ -821,16 +824,16 @@ def build_html(median_heroes: bool = False) -> str:
   <!-- BAND 6A: 24-HOUR UTC DAY TIMELINE -->
   <div class="band">
     <div class="timeline">
-      <span class="tl-lbl">3 DEC UTC TIMELINE:</span>
-      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">02:00</span> Beijing talks end</span>
-      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">08:00</span> Kyiv mall hit</span>
-      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">12:00</span> Paris 134–0 Haiti</span>
-      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">16:00</span> US Nvidia hearing</span>
-      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">21:00</span> Caracas return</span>
+      <span class="tl-lbl">3 DEC UTC:</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">02:00</span> Beijing</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">08:00</span> Kyiv</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">12:00</span> Paris</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">16:00</span> US Senate</span>
+      <span class="tl-item"><span class="tl-dot"></span><span class="tl-t">21:00</span> Caracas</span>
     </div>
   </div>
 
-  <!-- BAND 6B: BRIGHT IVORY 3-COLUMN WORLD WIRE (19 MORE VERIFIED STORIES) -->
+  <!-- BAND 6B: BRIGHT IVORY 2-COLUMN WORLD WIRE (19 MORE VERIFIED STORIES) -->
   <div class="wire-wrap">
     <div class="wire-hdr">
       <span>AROUND THE WORLD · 19 MORE VERIFIED 3 DECEMBER 2026 DISPATCHES</span>
@@ -838,19 +841,18 @@ def build_html(median_heroes: bool = False) -> str:
     </div>
     <div class="wire-cols">
       <div class="wire-col">
-        <div class="w-row"><span class="w-tag c-blue">EUROPE:</span>Denmark nuclear pact with France · Norway ousts Nobel chair (CNN)</div>
-        <div class="w-row"><span class="w-tag c-blue">UK / EU:</span>BBC Mideast review · €112B weather cost (ECB) · EU fusion lead</div>
-        <div class="w-row"><span class="w-tag c-red">MIDEAST:</span>6 West Bank outposts razed; Pope Leo decries arson · Beirut protests</div>
+        <div class="w-row"><span class="w-tag c-blue">EUROPE:</span>Denmark nuclear pact · Norway ousts Nobel chair (CNN)</div>
+        <div class="w-row"><span class="w-tag c-blue">UK / EU:</span>BBC Mideast review · €112B weather cost (ECB)</div>
+        <div class="w-row"><span class="w-tag c-green">SCIENCE:</span>EU leads fusion research, China innovation, US invest</div>
+        <div class="w-row"><span class="w-tag c-red">MIDEAST:</span>6 West Bank outposts razed; Pope Leo · Beirut protests</div>
+        <div class="w-row"><span class="w-tag c-blue">AFRICA:</span>Sudan CARE Darfur drone hit · S. Africa IDEA chair 2027</div>
       </div>
       <div class="wire-col">
         <div class="w-row"><span class="w-tag c-green">U.S.:</span>Trump signs bipartisan BAAJA energy permitting act (AP)</div>
-        <div class="w-row"><span class="w-tag c-green">TRADE:</span>U.S.–Canada near interim deal · 8th U.S.–EU China Dialogue</div>
-        <div class="w-row"><span class="w-tag c-amber">CLIMATE:</span>UN's Stiell urges COP reset · IPCC 65th agrees 2027 AR7 budget</div>
-      </div>
-      <div class="wire-col">
-        <div class="w-row"><span class="w-tag c-blue">AFRICA:</span>Sudan drone hits CARE Darfur hub · S. Africa chairs IDEA 2027</div>
-        <div class="w-row"><span class="w-tag c-amber">ASIA-PAC:</span>Australia AU$1,500 onshore fee · China visa-free through 2028</div>
-        <div class="w-row"><span class="w-tag c-red">WORLD:</span>Sylhet mall fire (1 dead, 15 hurt) · FIFA U-17: Brazil–Morocco</div>
+        <div class="w-row"><span class="w-tag c-green">TRADE:</span>U.S.–Canada interim deal · 8th U.S.–EU China Dialogue</div>
+        <div class="w-row"><span class="w-tag c-amber">CLIMATE:</span>UN Stiell urges COP reset · IPCC sets 2027 AR7 budget</div>
+        <div class="w-row"><span class="w-tag c-amber">ASIA-PAC:</span>Australia AU$1,500 fee · China visa-free through 2028</div>
+        <div class="w-row"><span class="w-tag c-red">WORLD:</span>Sylhet mall fire (1 dead, 15 hurt) · U-17 Brazil–Morocco</div>
       </div>
     </div>
   </div>
