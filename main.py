@@ -1,8 +1,8 @@
 """Entrypoint for the 3 December 2026 world news front page entry.
 
-Writes the pre-rendered front page JPEG deterministically to `/output/entry.png`
-(or `$MAKEFUN_OUTPUT_DIR/entry.png` outside the grading container) using only
-the Python 3.13 standard library.
+Writes the pre-rendered front page image (PNG or JPEG) deterministically to
+`/output/entry.png` (or `$MAKEFUN_OUTPUT_DIR/entry.png` outside the grading
+container) using only the Python 3.13 standard library.
 """
 
 import os
@@ -14,6 +14,18 @@ from pathlib import Path
 MAX_BYTES = 1_048_576
 MAX_WIDTH = 1024
 MAX_HEIGHT = 1024
+
+
+def png_dimensions(data: bytes) -> tuple[int, int] | None:
+    """Return (width, height) from PNG IHDR chunk, or None if invalid."""
+    if len(data) < 33 or data[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    if data[12:16] != b"IHDR":
+        return None
+    if b"IEND" not in data[-16:]:
+        return None
+    width, height = struct.unpack(">II", data[16:24])
+    return (width, height)
 
 
 def jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
@@ -51,15 +63,23 @@ def jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
 
 
 def main() -> int:
-    src = Path(__file__).resolve().parent / "assets" / "entry.jpg"
+    assets_dir = Path(__file__).resolve().parent / "assets"
+    src = assets_dir / "entry.png"
+    if not src.exists():
+        src = assets_dir / "entry.jpg"
+    if not src.exists():
+        print("error: neither assets/entry.png nor assets/entry.jpg exists", file=sys.stderr)
+        return 1
+
     raw = src.read_bytes()
     size = len(raw)
     if size > MAX_BYTES:
         print(f"error: {src.name} is {size} bytes (max {MAX_BYTES})", file=sys.stderr)
         return 1
-    dims = jpeg_dimensions(raw)
+
+    dims = png_dimensions(raw) or jpeg_dimensions(raw)
     if dims is None:
-        print(f"error: {src.name} is not a complete valid JPEG", file=sys.stderr)
+        print(f"error: {src.name} is not a complete valid PNG or JPEG", file=sys.stderr)
         return 1
     w, h = dims
     if w < 1 or h < 1 or w > MAX_WIDTH or h > MAX_HEIGHT:
